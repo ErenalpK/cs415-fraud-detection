@@ -1,6 +1,6 @@
 # Detection of Fraudulent Activities in Banks' Financial Transactions
 
-CS 415 Introduction to Deep Learning, Sabancı University, Fall 2026–2027, Group 9: Erenalp Küçükodacı and Mehmet Pekpak.
+CS 415 Introduction to Deep Learning, Sabancı University, Fall 2026–2027, Group 9: [Erenalp Küçükodacı](https://github.com/ErenalpK) and [Mehmet Pekpak](https://github.com/mehmetpekpak).
 
 We compare logistic regression, XGBoost, an MLP and an MLP + GRU over the client's earlier transactions on IEEE-CIS and PaySim, with chronological splits and an equal search budget. The full report is [final_report/group9_final_report.pdf](final_report/group9_final_report.pdf).
 
