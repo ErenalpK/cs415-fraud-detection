@@ -1,0 +1,12 @@
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Inputs & AUPRC & ROC-AUC & Recall@1\%FPR\\
+\midrule
+type + amount + hour & 0.4173 & 0.9504 & 0.529\\
++ raw balances & 0.9778 & 0.9999 & 1.000\\
++ balances + errors & 0.9997 & 0.9998 & 1.000\\
++ balances + errors + history & 0.9996 & 0.9999 & 1.000\\
+no balances, + history & 0.3435 & 0.9736 & 0.744\\
+LogReg: bal. + err. + hist. & 0.9926 & 0.9962 & 0.994\\
+\bottomrule
+\end{tabular}

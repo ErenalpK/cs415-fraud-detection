@@ -1,0 +1,12 @@
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & AUPRC & ROC-AUC & Recall@1\%FPR\\
+\midrule
+MLP, no balances & 0.4264 & 0.9510 & 0.565\\
+MLP + GRU (dest.\ account, $K{=}5$), no balances & 0.5771 & 0.9752 & 0.769\\
+Autoencoder error, no balances & 0.0203 & 0.7960 & 0.025\\
+MLP, with balances & 1.0000 & 1.0000 & 1.000\\
+MLP + GRU (dest.\ account, $K{=}5$), with balances & 0.9999 & 1.0000 & 1.000\\
+Autoencoder error, with balances & 0.0515 & 0.9583 & 0.050\\
+\bottomrule
+\end{tabular}

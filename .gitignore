@@ -1,0 +1,11 @@
+.DS_Store
+data/*
+!data/download.sh
+.venv/
+__pycache__/
+demo/model/
+experiments/results/cache/
+experiments/results/*.npz
+*.log
+*.aux
+*.out

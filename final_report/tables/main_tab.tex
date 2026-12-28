@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Val AUPRC & Test AUPRC [95\% CI] & Test ROC-AUC & Recall@1\%FPR & P@0.5\%\\
+\midrule
+Logistic regression & 0.463 & 0.438 & 0.861 & 0.369 & 0.865\\
+Logistic regression + hist. agg. & 0.463 & 0.439 [0.423, 0.457] & 0.862 & 0.369 & 0.869\\
+XGBoost & 0.611 & 0.537 [0.520, 0.556] & 0.897 & 0.456 & 0.919\\
+XGBoost + hist. agg. & 0.611 & 0.531 [0.512, 0.551] & 0.897 & 0.443 & 0.937\\
+XGBoost + hist. agg. + AE error & 0.611 & 0.527 & 0.895 & 0.437 & 0.937\\
+MLP (BCE), no hist. agg. & 0.498 & 0.464 & 0.869 & 0.386 & 0.905\\
+MLP (BCE) + hist. agg. & 0.496 & 0.449 [0.431, 0.468] & 0.865 & 0.392 & 0.826\\
+MLP (focal) + hist. agg. & 0.496 & 0.449 [0.431, 0.468] & 0.856 & 0.392 & 0.865\\
+MLP + GRU, $K{=}3$ & 0.503 & 0.478 [0.461, 0.497] & 0.873 & 0.407 & 0.910\\
+MLP + GRU, $K{=}10$ & 0.507 & 0.471 [0.453, 0.490] & 0.873 & 0.398 & 0.916\\
+Autoencoder error (unsupervised) & 0.179 & 0.120 & 0.777 & 0.006 & 0.029\\
+\bottomrule
+\end{tabular}

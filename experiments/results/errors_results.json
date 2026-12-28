@@ -1,0 +1,115 @@
+{
+ "n_fraud": 3083,
+ "fpr_check": {
+  "xgb": 0.010000233923600553,
+  "gru": 0.010000233923600553
+ },
+ "groups": {
+  "both": {
+   "n": 1141,
+   "median_amt": 44.388999938964844,
+   "no_history": 0.3409290096406661,
+   "median_n_prev": 2.0,
+   "entity_in_train": 0.09903593339176162,
+   "top_product": "C",
+   "top_product_share": 0.7458369851007888,
+   "product_C": 0.7458369851007888
+  },
+  "xgb_only": {
+   "n": 283,
+   "median_amt": 97.0,
+   "no_history": 0.2968197879858657,
+   "median_n_prev": 2.0,
+   "entity_in_train": 0.24381625441696114,
+   "top_product": "W",
+   "top_product_share": 0.49469964664310956,
+   "product_C": 0.31802120141342755
+  },
+  "gru_only": {
+   "n": 120,
+   "median_amt": 84.65799713134766,
+   "no_history": 0.16666666666666666,
+   "median_n_prev": 4.0,
+   "entity_in_train": 0.175,
+   "top_product": "W",
+   "top_product_share": 0.525,
+   "product_C": 0.325
+  },
+  "neither": {
+   "n": 1539,
+   "median_amt": 82.98999786376953,
+   "no_history": 0.23976608187134502,
+   "median_n_prev": 2.0,
+   "entity_in_train": 0.20012995451591942,
+   "top_product": "W",
+   "top_product_share": 0.672514619883041,
+   "product_C": 0.18843404808317088
+  }
+ },
+ "examples": {
+  "xgb_only": [
+   {
+    "amt": 275.0,
+    "product": "R",
+    "n_prev": 0,
+    "hours_since_prev": null,
+    "entity_in_train": false,
+    "fpr_xgb": 0.0003,
+    "fpr_gru": 0.0135
+   },
+   {
+    "amt": 275.0,
+    "product": "R",
+    "n_prev": 1,
+    "hours_since_prev": 0.0,
+    "entity_in_train": false,
+    "fpr_xgb": 0.0003,
+    "fpr_gru": 0.0404
+   },
+   {
+    "amt": 10.592000007629395,
+    "product": "C",
+    "n_prev": 14,
+    "hours_since_prev": 1606.8,
+    "entity_in_train": true,
+    "fpr_xgb": 0.0005,
+    "fpr_gru": 0.0108
+   }
+  ],
+  "gru_only": [
+   {
+    "amt": 59.0,
+    "product": "W",
+    "n_prev": 26,
+    "hours_since_prev": 0.1,
+    "entity_in_train": false,
+    "fpr_xgb": 0.0902,
+    "fpr_gru": 0.0003
+   },
+   {
+    "amt": 59.0,
+    "product": "W",
+    "n_prev": 20,
+    "hours_since_prev": 0.1,
+    "entity_in_train": false,
+    "fpr_xgb": 0.0527,
+    "fpr_gru": 0.0004
+   },
+   {
+    "amt": 59.0,
+    "product": "W",
+    "n_prev": 107,
+    "hours_since_prev": 10.3,
+    "entity_in_train": true,
+    "fpr_xgb": 0.0107,
+    "fpr_gru": 0.0005
+   }
+  ]
+ },
+ "all_fraud": {
+  "median_amt": 63.95000076293945,
+  "no_history": 0.2795977943561466,
+  "entity_in_train": 0.16574764839442102,
+  "product_C": 0.4119364255595199
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "splits": [
+  "@{}lrrrr@{}",
+  "Split & Rows & Fraud & Rate & Range\\\\"
+ ],
+ "main": [
+  "@{}lccccc@{}",
+  "Model & Val AUPRC & Test AUPRC [95\\% CI] & Test ROC-AUC & Recall@1\\%FPR & P@0.5\\%\\\\"
+ ],
+ "loss": [
+  "@{}lccc@{}",
+  "Loss & AUPRC & Recall@1\\%FPR & Seeds\\\\"
+ ],
+ "hist": [
+  "@{}lccc@{}",
+  "History & AUPRC & Recall@1\\%FPR & Seeds\\\\"
+ ],
+ "labelfrac": [
+  "@{}lccc@{}",
+  "Labels & MLP scratch & MLP + masked-field SSL & XGBoost\\\\"
+ ],
+ "paysim": [
+  "@{}lccc@{}",
+  "Inputs & AUPRC & ROC-AUC & Recall@1\\%FPR\\\\"
+ ],
+ "fusion": [
+  "@{}lccc@{}",
+  "Fusion & AUPRC & $\\Delta$ AUPRC [95\\% CI] & Recall@1\\%FPR\\\\"
+ ],
+ "grulf": [
+  "@{}lcccccc@{}",
+  "Labels (seeds) & XGBoost & MLP scratch & GRU scratch & GRU pretrained & GRU frozen probe & $\\Delta$ pretrained$-$scratch [95\\% CI]\\\\"
+ ],
+ "thr": [
+  "@{}lccccc@{}",
+  "Model & Test FPR (\\%) & Recall & Precision & F1 & Oracle F1\\\\"
+ ],
+ "tune": [
+  "@{}lccccc@{}",
+  "Family & Trials & Val AUPRC & Test AUPRC & ROC-AUC & R@1\\%FPR\\\\"
+ ],
+ "stack": [
+  "@{}lccc@{}",
+  "Fusion & AUPRC & $\\Delta$ AUPRC vs.\\ XGBoost [95\\% CI] & Recall@1\\%FPR\\\\"
+ ],
+ "drift": [
+  "@{}lrccc@{}",
+  "Training data & Rows & Val AUPRC & Test AUPRC & Recall@1\\%FPR\\\\"
+ ],
+ "paysim_seq": [
+  "@{}lccc@{}",
+  "Model & AUPRC & ROC-AUC & Recall@1\\%FPR\\\\"
+ ],
+ "errors": [
+  "@{}lrrrrrr@{}",
+  "Frauds caught by & $n$ & Med.\\ amt & \\% C & \\% no hist. & Med.\\ prev. & \\% in train\\\\"
+ ]
+}
