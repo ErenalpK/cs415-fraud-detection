@@ -14,7 +14,7 @@ tr, va, te = [np.where(sp == k)[0] for k in range(3)]
 ref = {m: np.load(f"{c.OUT}/tune_{m}_scores.npz") for m in ("xgb", "gru")}
 thr = lambda s: float(np.quantile(s[y[va] == 0], 0.99))
 
-# ---- tuned XGBoost
+# tuned XGBoost
 cfg = json.load(open(f"{c.OUT}/tune_xgb.json"))["best_cfg"]
 p = dict(objective="binary:logistic", eval_metric="aucpr", tree_method="hist", max_bin=128, nthread=8, seed=0, **cfg)
 cached = f"{c.CACHE}/xgb_tuned.json"
@@ -27,7 +27,7 @@ else:
 bst.save_model(f"{OUT}/xgb.json")
 sx_va, sx_te = bst.predict(xgb.DMatrix(X[va])), bst.predict(xgb.DMatrix(X[te]))
 
-# ---- tuned MLP + GRU, same code path as run_tune.py
+# tuned MLP + GRU, same code path as run_tune.py
 g = json.load(open(f"{c.OUT}/tune_gru.json"))["best_cfg"]
 Z, names = c.nn_matrix(d); Zt = torch.from_numpy(Z)
 base = [i for i, n in enumerate(names) if n.replace("_isna", "") not in c.HIST_COLS]; bt = torch.tensor(base)
@@ -45,7 +45,7 @@ for n, s in (("xgb", sx_te), ("gru", sg_te)):
     print(f"{n}: test AUPRC {c.metrics(y[te], s)['auprc']:.4f}, report {c.metrics(y[te], ref[n]['te'])['auprc']:.4f}, "
           f"largest score difference {np.abs(s - ref[n]['te']).max():.2e}", flush=True)
 
-# ---- test pack: inputs of both models and the raw fields shown on screen
+# test pack: inputs of both models and the raw fields shown on screen
 raw = pd.read_csv(f"{c.DATA}/tt.csv", usecols=SHOW).sort_values("TransactionDT", kind="stable").reset_index(drop=True)
 assert (raw["TransactionDT"].values == d["dt"]).all()
 xs, seqs = zip(*[mb(torch.from_numpy(te[i:i + 8192])) for i in range(0, len(te), 8192)])

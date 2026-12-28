@@ -9,7 +9,7 @@ plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.
 COL = {"logreg": "#7f7f7f", "mlp": "#1f77b4", "xgb": "#d62728", "gru": "#2ca02c", "ssl": "#9467bd"}
 W = 3.4
 
-# --- Fig: fraud rate over time + split boundaries ---
+# Fig: fraud rate over time + split boundaries
 d = c.build(); dt, y, sp = d["dt"], d["y"], d["split"]; day = (dt // 86400).astype(int)
 rate = np.array([y[day == k].mean() * 100 if (day == k).sum() else np.nan for k in range(day.max() + 1)])
 cnt = np.array([(day == k).sum() for k in range(day.max() + 1)])
@@ -23,7 +23,7 @@ ax.text(day[sp == 0].mean(), cnt.max() * 1.02, "train", ha="center", fontsize=7)
 ax.text(day[sp == 2].mean(), cnt.max() * 1.02, "test", ha="center", fontsize=7)
 fig.tight_layout(); fig.savefig(f"{FIG}/fraud_over_time.pdf"); plt.close(fig)
 
-# --- Fig: history availability ---
+# Fig: history availability
 f = list(d["feats"]); n_prev = d["X"][:, f.index("h_n_prev")]
 fig, ax = plt.subplots(figsize=(W, 1.7))
 bins = [0, 1, 2, 3, 5, 10, 20, 50, 1e9]; lab = ["0", "1", "2", "3-4", "5-9", "10-19", "20-49", "50+"]
@@ -36,7 +36,7 @@ json.dump(dict(frac_no_history=float((n_prev == 0).mean()), frac_ge5=float((n_pr
                fraud_no_history=float((n_prev[y == 1] == 0).mean()), n_entities=int(len(np.unique(d["uid"]))),
                median_prev=float(np.median(n_prev))), open(f"{O}/history_stats.json", "w"), indent=1)
 
-# --- Fig: PR curves + ROC on test ---
+# Fig: PR curves + ROC on test
 bs = np.load(f"{O}/baseline_test_scores.npz"); ns = np.load(f"{O}/nn_test_scores.npz")
 yt = bs["y"]
 curves = [("logreg_hist", "Logistic reg.", COL["logreg"], bs), ("xgb_hist", "XGBoost", COL["xgb"], bs), ("mlp_bce", "MLP (BCE)", COL["mlp"], ns)]
@@ -50,14 +50,14 @@ axs[1].axvline(0.01, color="k", ls=":", lw=0.7); axs[1].set_xscale("log"); axs[1
 axs[1].set_title("ROC (test); dotted = 1% FPR")
 fig.tight_layout(); fig.savefig(f"{FIG}/pr_roc_test.pdf"); plt.close(fig)
 
-# --- Fig: XGBoost importance ---
+# Fig: XGBoost importance
 b = json.load(open(f"{O}/baselines.json"))
 if b.get("importance"):
     imp = b["importance"][:15][::-1]
     fig, ax = plt.subplots(figsize=(W, 2.3)); ax.barh([i[0] for i in imp], [i[1] for i in imp], color="#d62728")
     ax.set_xlabel("total gain"); ax.tick_params(axis="y", labelsize=6.5); fig.tight_layout(); fig.savefig(f"{FIG}/xgb_importance.pdf"); plt.close(fig)
 
-# --- Fig: history-length ablation (mean +- std over seeds) ---
+# Fig: history-length ablation (mean +- std over seeds)
 import glob
 runs = [json.load(open(f"{O}/nn_results.json"))] + [{k.replace(f"_s{s}", ""): v for k, v in json.load(open(f"{O}/nn_results_s{s}.json")).items()} for s in (1, 2) if os.path.exists(f"{O}/nn_results_s{s}.json")]
 ks = [k for k in [0, 3, 10, 20] if all(f"gru_K{k}" in r for r in runs)]
@@ -70,7 +70,7 @@ if ks:
     ax.set_xlabel("history length K (previous transactions)"); ax.set_ylabel("test metric"); ax.set_xticks(ks); ax.set_ylim(0.37, 0.60); ax.legend(frameon=False, loc="upper center", ncol=3, fontsize=6)
     fig.tight_layout(); fig.savefig(f"{FIG}/history_length.pdf"); plt.close(fig)
 
-# --- Fig: label fraction ---
+# Fig: label fraction
 sf = f"{O}/ssl_results.json"
 if os.path.exists(sf):
     s = json.load(open(sf)); ps = [p for p in [0.01, 0.05, 0.2, 1.0] if f"xgb|{p}" in s and f"mlp_ssl|{p}" in s and f"mlp_scratch|{p}" in s]
@@ -83,7 +83,7 @@ if os.path.exists(sf):
         ax.set_xlabel("labelled fraction of training set (%)"); ax.set_ylabel("test AUPRC"); ax.legend(frameon=False)
         fig.tight_layout(); fig.savefig(f"{FIG}/label_fraction.pdf"); plt.close(fig)
 
-# --- Fig: GRU pretraining and label fraction (main Q2 result, same numbers as Table grulf) ---
+# Fig: GRU pretraining and label fraction (main Q2 result, same numbers as Table grulf)
 gf = f"{O}/gru_ssl_results.json"
 if os.path.exists(gf):
     g = json.load(open(gf)); ps = [p for p in [0.01, 0.05, 0.2, 1.0] if f"gru_ssl|{p}" in g]
@@ -98,7 +98,7 @@ if os.path.exists(gf):
         ax.set_xlabel("labelled fraction of training set (%)"); ax.set_ylabel("test AUPRC"); ax.legend(frameon=False, fontsize=6)
         fig.tight_layout(); fig.savefig(f"{FIG}/label_fraction_gru.pdf"); plt.close(fig)
 
-# --- Fig: PaySim ablation ---
+# Fig: PaySim ablation
 pf = f"{O}/paysim_results.json"
 if os.path.exists(pf):
     p = json.load(open(pf)); keys = [k for k in p if k.startswith("xgb|")]

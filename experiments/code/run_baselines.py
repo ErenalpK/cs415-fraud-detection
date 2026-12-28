@@ -7,7 +7,7 @@ d = c.build(); X, y, sp = d["X"], d["y"], d["split"]; feats = list(d["feats"])
 tr, va, te = sp == 0, sp == 1, sp == 2
 res, preds = {}, {}
 
-# ---- logistic regression (standardised, imputed) ----
+# logistic regression (standardised, imputed)
 Z, names = c.nn_matrix(d)
 base_idx = [i for i, n in enumerate(names) if n not in c.HIST_COLS and not any(n == h + "_isna" for h in c.HIST_COLS)]
 for tag, idx in [("logreg_base", base_idx), ("logreg_hist", list(range(Z.shape[1])))]:
@@ -22,7 +22,7 @@ for tag, idx in [("logreg_base", base_idx), ("logreg_hist", list(range(Z.shape[1
 del Z, m
 import gc; gc.collect()
 
-# ---- XGBoost ----
+# XGBoost
 fi_base = [i for i, n in enumerate(feats) if n not in c.HIST_COLS]
 importance = None
 for tag, idx in [("xgb_base", fi_base), ("xgb_hist", list(range(len(feats))))]:

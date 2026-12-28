@@ -20,7 +20,7 @@ mk_seq = seq_batcher(Zt, Zs, histt, dt, K, torch.tensor(base_cols))
 mk_mlp = lambda b: (Zt[b],)
 res = {}
 
-# ---------------- pretraining ----------------
+# pretraining
 torch.manual_seed(0)
 pre = HistGRU(D, d_seq, K + 1)
 dec_row = nn.Linear(128, D)                         # reconstructs masked entries of the current row

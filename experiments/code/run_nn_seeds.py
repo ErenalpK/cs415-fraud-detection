@@ -23,7 +23,7 @@ def run(tag, model, make_batch, **kw):
     json.dump(res, open(c.OUT + f"/nn_results{SUF}.json", "w"), indent=1)
     np.savez(c.OUT + f"/nn_test_scores{SUF}.npz", **test_scores)
 
-# ---- 1. loss function study (MLP, all features incl. history aggregates) ----
+# 1. loss function study (MLP, all features incl. history aggregates)
 cols_t = torch.tensor(all_cols)
 mb = lambda b: (Zt[b],)
 torch.manual_seed(SEED)
@@ -33,7 +33,7 @@ for loss in ["bce", "weighted", "focal"]:
 bt = torch.tensor(base_cols)
 m = MLP(len(base_cols)); run("mlp_bce_nohist", m, lambda b: (Zt[b][:, bt],), loss="bce", epochs=12)
 
-# ---- 2. history-length ablation with GRU ----
+# 2. history-length ablation with GRU
 Zs, histt, dt, d_seq = seq_setup(d, Zt, names, 20)
 
 # no history aggregates, so the GRU is the only history source

@@ -9,7 +9,7 @@ mb = lambda b: (Zt[b],)
 res = {}
 torch.manual_seed(0)
 
-# ---- self-supervised pretraining: masked-field reconstruction on UNLABELLED train rows ----
+# self-supervised pretraining: masked-field reconstruction on UNLABELLED train rows
 enc_model = MLP(D)
 dec = nn.Linear(enc_model.dim, D)
 opt = torch.optim.AdamW(list(enc_model.parameters()) + list(dec.parameters()), lr=1e-3, weight_decay=1e-4)

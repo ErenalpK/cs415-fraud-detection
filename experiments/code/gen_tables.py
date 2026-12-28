@@ -7,7 +7,7 @@ nn_seeds = [nn0] + [{k.replace(f"_s{s}", ""): v for k, v in L(f"nn_results_s{s}.
 f = lambda v, n=3: f"{v:.{n}f}"
 def w(name, s): open(f"{T}/{name}.tex", "w").write(s + "\n")
 
-# ---- Table: main IEEE-CIS results ----
+# Table: main IEEE-CIS results
 rows = []
 def row(label, r, ci=None):
     t = r["test"]; v = r["val"]
@@ -23,7 +23,7 @@ row("MLP + GRU, $K{=}3$", nn0["gru_K3"], ci.get("gru_K3")); row("MLP + GRU, $K{=
 if ae: row("Autoencoder error (unsupervised)", ae["ae_alone"])
 w("main", "\n".join(rows))
 
-# ---- loss + history, 3 seeds ----
+# loss + history, 3 seeds
 def agg(tag, m="auprc"):
     v = [s[tag]["test"][m] for s in nn_seeds if tag in s]
     return np.mean(v), (np.std(v) if len(v) > 1 else float("nan")), len(v)
@@ -35,7 +35,7 @@ w("loss", "\n".join([line("BCE", "mlp_bce"), line("Class-weighted BCE ($\\sqrt{\
 w("hist", "\n".join([line(f"$K={k}$" + (" (no history)" if k == 0 else ""), f"gru_K{k}") for k in (0, 3, 10, 20)]))
 json.dump({k: dict(zip(["mean", "std", "n"], agg(k))) for k in ["mlp_bce", "mlp_weighted", "mlp_focal", "gru_K0", "gru_K3", "gru_K10", "gru_K20"]}, open(f"{O}/seed_summary.json", "w"), indent=1)
 
-# ---- label fraction ----
+# label fraction
 lf = []
 for p in (0.01, 0.05, 0.2, 1.0):
     if f"xgb|{p}" not in ssl: continue
@@ -43,7 +43,7 @@ for p in (0.01, 0.05, 0.2, 1.0):
     lf.append(f"{p*100:g}\\% & {g('mlp_scratch')} & {g('mlp_ssl')} & {g('xgb')}\\\\")
 w("labelfrac", "\n".join(lf))
 
-# ---- PaySim ----
+# PaySim
 pr = []
 names = {"xgb|type+amount": "type + amount + hour", "xgb|+balances": "+ raw balances", "xgb|+balances+errors": "+ balances + errors",
          "xgb|+balances+errors+history": "+ balances + errors + history", "xgb|amount+history(no balances)": "no balances, + history",
@@ -56,7 +56,7 @@ sp = ps.get("split", {})
 w("splits", "\n".join([
  "IEEE-CIS train & 413,378 & 14,538 & 3.52 & 1--120 \\\\", "IEEE-CIS val. & 88,581 & 3,042 & 3.43 & 120--152 \\\\", "IEEE-CIS test & 88,581 & 3,083 & 3.48 & 152--182 \\\\"] +
  [f"PaySim {nm} & {sp[str(i)]['n']:,} & {sp[str(i)]['fraud']:,} & {100*sp[str(i)]['rate']:.2f} & {sp[str(i)]['step_min']}--{sp[str(i)]['step_max']} \\\\" for i, nm in enumerate(['train', 'val.', 'test']) if str(i) in sp]))
-# ---- fusion / overlap / latency ----
+# fusion / overlap / latency
 fu = []
 for k, lab in [("xgb_hist+mlp_bce", "XGB + MLP"), ("xgb_hist+gru_K3", "XGB + GRU $K{=}3$"), ("xgb_hist+gru_K20", "XGB + GRU $K{=}20$")]:
     if k in ex.get("fusion", {}):
@@ -65,7 +65,7 @@ for k, lab in [("xgb_hist+mlp_bce", "XGB + MLP"), ("xgb_hist+gru_K3", "XGB + GRU
 w("fusion", "\n".join(fu))
 print("tables:", sorted(os.listdir(T)))
 
-# ---- macros for prose ----
+# macros for prose
 import math
 mac = []
 def M(name, v, nd=3): mac.append(f"\\newcommand{{\\{name}}}{{{v:.{nd}f}}}")
@@ -83,7 +83,7 @@ M("maxSeedStd", max(allstd) if allstd else 0)
 open(f"{c.REPORT}/nums.tex", "w").write("\n".join(mac) + "\n")
 print(open(f"{c.REPORT}/nums.tex").read()[:600])
 
-# ---- autoencoder text ----
+# autoencoder text
 if ae:
     a = ae["ae_alone"]["test"]; av = ae["ae_alone"]["val"]; x = ae["xgb_hist+ae_feature"]["test"]; xb = b["xgb_hist"]["test"]
     txt = (f"The autoencoder, trained only on legitimate training transactions and never shown a fraud label, ranks fraud above chance: its reconstruction error gives test ROC-AUC {a['auroc']:.3f} and AUPRC {a['auprc']:.3f} "
@@ -94,7 +94,7 @@ else:
     txt = "The autoencoder experiment had not finished at the time of writing."
 open(f"{T}/ae_text.tex", "w").write(txt + "\n")
 
-# ---- tables of the tuned models (skipped if results are missing) ----
+# tables of the tuned models (skipped if results are missing)
 pm = lambda r: f"{r['auprc_mean']:.3f} $\\pm$ {r['auprc_std']:.3f}"
 ci3 = lambda dl: f"{dl['mean']:+.3f} [{dl['lo']:+.3f}, {dl['hi']:+.3f}]".replace("-", "$-$")
 g = L("gru_ssl_results.json")
@@ -152,7 +152,7 @@ if th:
             f" & {v['test_at_val_f1']['f1']:.3f} & {v['test_oracle_f1']['f1']:.3f}\\\\" for k, v in th.items()]
     w("thr", "\n".join(rows))
 
-# ---- wrap fragments into complete tabulars (avoids \input inside tabular) ----
+# wrap fragments into complete tabulars (avoids \input inside tabular)
 specs = json.load(open(os.path.join(os.path.dirname(__file__), "tabspecs.json")))
 for name, (spec, head) in specs.items():
     if not os.path.exists(f"{T}/{name}.tex"): continue

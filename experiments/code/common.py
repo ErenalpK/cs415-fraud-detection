@@ -114,7 +114,7 @@ def build(use_cache=True):
     return out
 
 
-# ---------------- metrics ----------------
+# metrics
 def recall_at_fpr(y, s, fpr_t=0.01):
     fpr, tpr, _ = roc_curve(y, s)
     return float(np.interp(fpr_t, fpr, tpr))
@@ -143,7 +143,7 @@ def bootstrap_ci(y, s, fn=average_precision_score, B=200, seed=0):
     return float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))
 
 
-# ---------------- NN / linear preprocessing ----------------
+# NN / linear preprocessing
 def nn_matrix(d, use_cache=True):
     """Mean-imputed, signed-log, standardised matrix (+ missing indicators). Fitted on train only."""
     f = os.path.join(CACHE, "nn.npz")

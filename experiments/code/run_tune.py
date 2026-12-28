@@ -19,7 +19,7 @@ if FAM in ("logreg", "mlp", "gru"):
     Z, names = c.nn_matrix(d); Zt = torch.from_numpy(Z)
 
 
-# ---------------- per-family: sample(), train(cfg, seed) -> (val scores, test scores) ----------------
+# per-family: sample(), train(cfg, seed) -> (val scores, test scores)
 if FAM == "logreg":
     sample = lambda: dict(C=logu(1e-3, 1.0))
     def train(cfg, seed):
@@ -72,7 +72,7 @@ elif FAM == "gru":
         return predict(m, Z, va, mb), predict(m, Z, te, mb)
 
 
-# ---------------- search (validation only), then seeds for the winner ----------------
+# search (validation only), then seeds for the winner
 out = dict(family=FAM, n_trials=N_TRIALS, trials=[])
 OUTF = f"{c.OUT}/tune_{FAM}.json"
 for t in range(N_TRIALS):
