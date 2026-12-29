@@ -87,15 +87,18 @@ if os.path.exists(sf):
 gf = f"{O}/gru_ssl_results.json"
 if os.path.exists(gf):
     g = json.load(open(gf)); ps = [p for p in [0.01, 0.05, 0.2, 1.0] if f"gru_ssl|{p}" in g]
+    for key, mode in [("gru_scratch", "scratch_lr5e-4"), ("gru_random", "probe_random")]:  # controls with matched settings
+        g.update({f"{key}|{p}": r for p, r in json.load(open(f"{O}/ssl_control_{mode}.json")).items()})
     if ps:
-        fig, ax = plt.subplots(figsize=(W, 2.1))
+        fig, ax = plt.subplots(figsize=(W, 2.3))
         for k, lab, col, ls in [("xgb", "XGBoost", COL["xgb"], "-"), ("mlp_scratch", "MLP from scratch", COL["mlp"], "-"),
                                 ("gru_scratch", "GRU from scratch", COL["gru"], "-"), ("gru_ssl", "GRU pretrained", COL["ssl"], "-"),
-                                ("gru_probe", "GRU frozen probe", COL["ssl"], ":")]:
+                                ("gru_probe", "GRU frozen, pretrained", COL["ssl"], ":"), ("gru_random", "GRU frozen, random", COL["gru"], ":")]:
             m = [g[f"{k}|{p}"]["auprc_mean"] for p in ps]; sd = [g[f"{k}|{p}"]["auprc_std"] for p in ps]
             ax.errorbar([p * 100 for p in ps], m, yerr=sd, fmt="o", ls=ls, ms=3, lw=1, capsize=2, color=col, label=lab)
         ax.set_xscale("log"); ax.set_xticks([p * 100 for p in ps]); ax.set_xticklabels([f"{p*100:g}" for p in ps])
-        ax.set_xlabel("labelled fraction of training set (%)"); ax.set_ylabel("test AUPRC"); ax.legend(frameon=False, fontsize=6)
+        ax.set_xlabel("labelled fraction of training set (%)"); ax.set_ylabel("test AUPRC")
+        ax.legend(frameon=False, fontsize=6, ncol=3, loc="lower center", bbox_to_anchor=(0.45, 1.0), columnspacing=1.0)
         fig.tight_layout(); fig.savefig(f"{FIG}/label_fraction_gru.pdf"); plt.close(fig)
 
 # Fig: PaySim ablation

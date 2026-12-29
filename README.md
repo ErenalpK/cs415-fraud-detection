@@ -50,8 +50,8 @@ Run from `experiments/code/`, one script at a time (CPU only). The scripts write
 
 1. `run_baselines.py`: logistic regression and XGBoost
 2. `run_nn_seeds.py`: MLP losses and GRU history length; run with `SEED=0`, `SEED=1` and `SEED=2`
-3. `run_paysim.py`, `run_paysim_seq.py`: PaySim
-4. `run_ssl.py`, `run_gru_ssl.py`: self-supervised pretraining and label study
+3. `run_paysim.py`, `run_paysim_seq.py`, `run_paysim_controls.py` (`xgb`, then `nn`): PaySim
+4. `run_ssl.py`, `run_gru_ssl.py`: self-supervised pretraining and label study; then `run_ssl_controls.py` with `scratch_lr5e-4`, `ssl_lr1e-3` and `probe_random` for the controls
 5. `run_ae.py`: autoencoder
 6. `run_tune.py logreg`, then `xgb`, `mlp` and `gru`: hyperparameter search
 7. `run_stack.py`, `run_drift.py`, `run_errors.py`, `run_thresholds.py`: fusion, drift, errors and thresholds
