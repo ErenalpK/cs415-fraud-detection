@@ -27,7 +27,7 @@ w("main", "\n".join(rows))
 # loss + history, 3 seeds
 def agg(tag, m="auprc"):
     v = [s[tag]["test"][m] for s in nn_seeds if tag in s]
-    return np.mean(v), (np.std(v) if len(v) > 1 else float("nan")), len(v)
+    return np.mean(v), (np.std(v, ddof=1) if len(v) > 1 else float("nan")), len(v)
 def line(label, tag):
     a, sa, n = agg(tag); r, sr, _ = agg(tag, "rec_fpr1")
     sd = lambda x: f"{x:.3f}" if x == x else "--"

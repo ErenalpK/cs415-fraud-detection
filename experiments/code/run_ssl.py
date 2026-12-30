@@ -54,7 +54,7 @@ for p, seeds in [(0.01, 3), (0.05, 3), (0.20, 3), (1.0, 1)]:
     for name, fn in [("mlp_scratch", lambda s: run_nn(False, p, s)), ("mlp_ssl", lambda s: run_nn(True, p, s)), ("xgb", lambda s: run_xgb(p, s))]:
         runs = [fn(s) for s in range(seeds)]
         res[f"{name}|{p}"] = dict(runs=runs, auprc_mean=float(np.mean([r["auprc"] for r in runs])),
-                                  auprc_std=float(np.std([r["auprc"] for r in runs])),
+                                  auprc_std=float(np.std([r["auprc"] for r in runs], ddof=1)) if len(runs) > 1 else 0.0,
                                   rec_fpr1_mean=float(np.mean([r["rec_fpr1"] for r in runs])))
         print(name, p, res[f"{name}|{p}"]["auprc_mean"], res[f"{name}|{p}"]["auprc_std"], flush=True)
         json.dump(res, open(c.OUT + "/ssl_results.json", "w"), indent=1)

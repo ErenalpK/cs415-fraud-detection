@@ -66,7 +66,7 @@ ks = [k for k in [0, 3, 10, 20] if all(f"gru_K{k}" in r for r in runs)]
 if ks:
     fig, ax = plt.subplots(figsize=(W, 1.9))
     for m_, ls, col, lab in [("auprc", "-o", "#2ca02c", "AUPRC"), ("rec_fpr1", "--s", "#1f77b4", "Recall@1%FPR")]:
-        mu = [np.mean([r[f"gru_K{k}"]["test"][m_] for r in runs]) for k in ks]; sd = [np.std([r[f"gru_K{k}"]["test"][m_] for r in runs]) for k in ks]
+        mu = [np.mean([r[f"gru_K{k}"]["test"][m_] for r in runs]) for k in ks]; sd = [np.std([r[f"gru_K{k}"]["test"][m_] for r in runs], ddof=1) for k in ks]
         ax.errorbar(ks, mu, yerr=sd, fmt=ls, color=col, ms=3.5, lw=1, capsize=2, label=lab)
     ax.axhline(b["results"]["xgb_hist"]["test"]["auprc"], color="#d62728", ls=":", lw=0.9, label="XGBoost AUPRC")
     ax.set_xlabel("history length K (previous transactions)"); ax.set_ylabel("test metric"); ax.set_xticks(ks); ax.set_ylim(0.37, 0.60); ax.legend(frameon=False, loc="upper center", ncol=3, fontsize=6)

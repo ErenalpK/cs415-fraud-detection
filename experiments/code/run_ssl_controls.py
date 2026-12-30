@@ -76,7 +76,7 @@ for p, n_seeds in FRACS:
         if MODE == "probe_random": calibrate_bn(m); m = Probe(m)
         fit(m, Z, y, tri, vai, mb, epochs=40 if small else 12, lr=lr, bs=256 if small else 1024, seed=s, verbose=False, patience=5)
         runs.append(c.metrics(y[te], predict(m, Z, te, mb)))
-    a = [r["auprc"] for r in runs]; res[str(p)] = dict(runs=runs, auprc_mean=float(np.mean(a)), auprc_std=float(np.std(a)))
+    a = [r["auprc"] for r in runs]; res[str(p)] = dict(runs=runs, auprc_mean=float(np.mean(a)), auprc_std=float(np.std(a, ddof=1)))
     print(MODE, p, np.round(a, 4), f"mean {np.mean(a):.4f} ({time.time()-t0:.0f}s)", flush=True)
     json.dump(res, open(OUTF, "w"), indent=1)
 print("DONE")

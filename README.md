@@ -4,13 +4,13 @@ CS 415 Introduction to Deep Learning, Sabancı University, Fall 2026–2027, Gro
 
 We compare logistic regression, XGBoost, an MLP, and an MLP with a GRU or a Transformer over the client's earlier transactions, on IEEE-CIS and PaySim. All splits are chronological, and on IEEE-CIS every model family gets the same search budget. The full report is [final_report/group9_final_report.pdf](final_report/group9_final_report.pdf).
 
-Test results on IEEE-CIS, tuned models, mean of three seeds (± standard deviation):
+Test results on IEEE-CIS, tuned models, mean of three seeds (± sample standard deviation):
 
 | Model | AUPRC | ROC-AUC | Recall at 1% FPR |
 |---|---|---|---|
 | XGBoost | 0.548 ± 0.002 | 0.906 | 0.466 |
-| MLP + GRU | 0.477 ± 0.009 | 0.877 | 0.407 |
-| MLP + Transformer | 0.466 ± 0.011 | 0.863 | 0.389 |
+| MLP + GRU | 0.477 ± 0.011 | 0.877 | 0.407 |
+| MLP + Transformer | 0.466 ± 0.013 | 0.863 | 0.389 |
 | MLP | 0.463 ± 0.004 | 0.856 | 0.392 |
 | Logistic regression | 0.443 ± 0.000 | 0.865 | 0.373 |
 

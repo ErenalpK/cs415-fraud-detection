@@ -91,6 +91,6 @@ for s in SEEDS:
     print(f"[{FAM}] best cfg seed {s}: val {runs[-1]['val']['auprc']:.4f} test {runs[-1]['test']['auprc']:.4f}", flush=True)
 out["best_runs"] = runs
 out["test_auprc_mean"] = float(np.mean([r["test"]["auprc"] for r in runs]))
-out["test_auprc_std"] = float(np.std([r["test"]["auprc"] for r in runs]))
+out["test_auprc_std"] = float(np.std([r["test"]["auprc"] for r in runs], ddof=1))
 json.dump(out, open(OUTF, "w"), indent=1)
 print("DONE", FAM, out["test_auprc_mean"], out["test_auprc_std"])

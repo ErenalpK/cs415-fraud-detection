@@ -104,9 +104,9 @@ for p, n_seeds in FRACS:
     for name, fn in methods:
         t0 = time.time(); runs = [fn(p, s) for s in range(n_seeds)]
         a = [r["auprc"] for r in runs]
-        res[f"{name}|{p}"] = dict(runs=runs, auprc_mean=float(np.mean(a)), auprc_std=float(np.std(a)),
+        res[f"{name}|{p}"] = dict(runs=runs, auprc_mean=float(np.mean(a)), auprc_std=float(np.std(a, ddof=1)),
                                   rec_fpr1_mean=float(np.mean([r["rec_fpr1"] for r in runs])))
-        print(f"{name:12s} p={p:<5} AUPRC {np.mean(a):.3f} ± {np.std(a):.3f} ({time.time()-t0:.0f}s)", flush=True)
+        print(f"{name:12s} p={p:<5} AUPRC {np.mean(a):.3f} ± {np.std(a, ddof=1):.3f} ({time.time()-t0:.0f}s)", flush=True)
         json.dump(res, open(OUTF, "w"), indent=1)
     for other in ("gru_ssl", "gru_probe"):
         res[f"delta_{other}-gru_scratch|{p}"] = paired(res[f"{other}|{p}"]["runs"], res[f"gru_scratch|{p}"]["runs"])
