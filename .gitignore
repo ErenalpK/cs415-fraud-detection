@@ -9,3 +9,12 @@ experiments/results/*.npz
 *.log
 *.aux
 *.out
+# rebuilt by the scripts, not used in the report
+experiments/results/xgb_hist.json
+final_report/figures/*
+!final_report/figures/pr_roc_test.pdf
+!final_report/figures/label_fraction_gru.pdf
+final_report/tables/*
+!final_report/tables/tune_tab.tex
+!final_report/tables/errors_tab.tex
+!final_report/tables/drift_tab.tex

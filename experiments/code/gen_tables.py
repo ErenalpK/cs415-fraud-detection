@@ -113,7 +113,7 @@ for k, lab in fam.items():
     if "best_runs" not in t: continue
     br = t["best_runs"]; m_ = lambda key: np.mean([r["test"][key] for r in br])
     bv = np.mean([r["val"]["auprc"] for r in br])
-    rows.append(f"{lab} & {t['n_trials']} & {bv:.3f} & {t['test_auprc_mean']:.3f} $\\pm$ {t['test_auprc_std']:.3f} & {m_('auroc'):.3f} & {m_('rec_fpr1'):.3f}\\\\")
+    rows.append(f"{lab} & {t['n_trials']} & {bv:.3f} & {t['test_auprc_mean']:.3f} $\\pm$ {t['test_auprc_std']:.3f} & {m_('auroc'):.3f} & {m_('rec_fpr1'):.3f} & {m_('prec_k'):.3f}\\\\")
 if rows: w("tune", "\n".join(rows))
 st = L("stack_results.json")
 if st:

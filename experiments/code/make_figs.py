@@ -37,14 +37,15 @@ json.dump(dict(frac_no_history=float((n_prev == 0).mean()), frac_ge5=float((n_pr
                median_prev=float(np.median(n_prev))), open(f"{O}/history_stats.json", "w"), indent=1)
 
 # Fig: PR curves + ROC on test
-bs = np.load(f"{O}/baseline_test_scores.npz"); ns = np.load(f"{O}/nn_test_scores.npz")
-yt = bs["y"]
-curves = [("logreg_hist", "Logistic reg.", COL["logreg"], bs), ("xgb_hist", "XGBoost", COL["xgb"], bs), ("mlp_bce", "MLP (BCE)", COL["mlp"], ns)]
-if "gru_K10" in ns.files: curves.append(("gru_K10", "MLP+GRU (K=10)", COL["gru"], ns))
+# tuned models of Table I, seed 0
+tuned = {k: np.load(f"{O}/tune_{k}_scores.npz") for k in ("logreg", "xgb", "mlp", "gru")}
+yt = tuned["xgb"]["y_te"]
+curves = [("logreg", "Logistic reg."), ("xgb", "XGBoost"), ("mlp", "MLP"), ("gru", "MLP + GRU")]
 fig, axs = plt.subplots(1, 2, figsize=(W * 2 + 0.1, 2.1))
-for key, lab, col, src in curves:
-    p, r, _ = precision_recall_curve(yt, src[key]); axs[0].plot(r, p, color=col, lw=1, label=lab)
-    fpr, tpr, _ = roc_curve(yt, src[key]); axs[1].plot(fpr, tpr, color=col, lw=1, label=lab)
+for key, lab in curves:
+    col, st = COL[key], tuned[key]["te"]
+    p, r, _ = precision_recall_curve(yt, st); axs[0].plot(r, p, color=col, lw=1, label=lab)
+    fpr, tpr, _ = roc_curve(yt, st); axs[1].plot(fpr, tpr, color=col, lw=1, label=lab)
 axs[0].set_xlabel("recall"); axs[0].set_ylabel("precision"); axs[0].set_title("Precision-recall (test)"); axs[0].legend(frameon=False)
 axs[1].axvline(0.01, color="k", ls=":", lw=0.7); axs[1].set_xscale("log"); axs[1].set_xlim(1e-4, 1); axs[1].set_xlabel("false positive rate (log)"); axs[1].set_ylabel("recall")
 axs[1].set_title("ROC (test); dotted = 1% FPR")

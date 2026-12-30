@@ -55,8 +55,10 @@ Run from `experiments/code/`, one script at a time (CPU only). The scripts write
 5. `run_ae.py`: autoencoder
 6. `run_tune.py logreg`, then `xgb`, `mlp` and `gru`: hyperparameter search
 7. `run_stack.py`, `run_drift.py`, `run_errors.py`, `run_thresholds.py`: fusion, drift, errors and thresholds
-8. `extras.py`, `latency.py`: bootstrap intervals and latency
+8. `run_bootstrap.py`, `extras.py`, `latency.py`: bootstrap intervals and latency
 9. `make_figs.py`, `gen_tables.py`: figures and tables
+
+`test_leakage.py` checks on synthetic data that history uses earlier rows only and that scaling is fitted on training rows; it needs no dataset.
 
 ```bash
 cd experiments/code

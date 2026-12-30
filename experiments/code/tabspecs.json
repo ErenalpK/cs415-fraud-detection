@@ -36,8 +36,8 @@
   "Model & Test FPR (\\%) & Recall & Precision & F1 & Oracle F1\\\\"
  ],
  "tune": [
-  "@{}lccccc@{}",
-  "Family & Trials & Val AUPRC & Test AUPRC & ROC-AUC & R@1\\%FPR\\\\"
+  "@{}lcccccc@{}",
+  "Family & Trials & Val AUPRC & Test AUPRC & ROC-AUC & R@1\\%FPR & P@0.5\\%\\\\"
  ],
  "stack": [
   "@{}lccc@{}",
