@@ -1,3 +1,4 @@
+"""Bootstrap intervals, rank fusion, overlap and latency for the models with configurations fixed by hand."""
 import sys, json, time, numpy as np, torch
 import common as c
 from scipy.stats import rankdata

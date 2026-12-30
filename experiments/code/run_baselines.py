@@ -1,3 +1,4 @@
+"""Logistic regression and XGBoost with fixed configurations, with and without history aggregates."""
 import sys, time, json, numpy as np
 import common as c
 import xgboost as xgb

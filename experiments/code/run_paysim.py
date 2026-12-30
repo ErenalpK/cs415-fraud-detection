@@ -1,3 +1,4 @@
+"""PaySim: XGBoost by input set and logistic regression, showing how the balance fields leak the label."""
 import sys, json, time, numpy as np, pandas as pd, gc
 import common as c
 import xgboost as xgb

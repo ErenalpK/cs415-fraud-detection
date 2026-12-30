@@ -1,3 +1,4 @@
+"""Autoencoder trained on legitimate rows: its error alone and as an extra feature for XGBoost."""
 import sys, json, time, numpy as np, torch, torch.nn as nn, xgboost as xgb
 import common as c
 torch.set_num_threads(1)

@@ -1,3 +1,4 @@
+"""Draw the figures of the report from the saved results and scores."""
 import sys, json, os, numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt

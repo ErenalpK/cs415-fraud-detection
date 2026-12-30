@@ -1,3 +1,4 @@
+"""MLP loss study and GRU history length ablation for one seed (environment variable SEED, default 0)."""
 import sys, json, numpy as np, torch
 import common as c
 from nnlib import *

@@ -1,3 +1,4 @@
+"""Neural models (MLP, GRU and Transformer over the client history), losses, training loop and sequence batches."""
 import sys, time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 import common as c
 from sklearn.metrics import average_precision_score

@@ -2,15 +2,17 @@
 
 CS 415 Introduction to Deep Learning, Sabancı University, Fall 2026–2027, Group 9: [Erenalp Küçükodacı](https://github.com/ErenalpK) and [Mehmet Pekpak](https://github.com/mehmetpekpak).
 
-We compare logistic regression, XGBoost, an MLP, and an MLP with a GRU or a Transformer over the client's earlier transactions, on IEEE-CIS and PaySim, with chronological splits and an equal search budget. The full report is [final_report/group9_final_report.pdf](final_report/group9_final_report.pdf).
+We compare logistic regression, XGBoost, an MLP, and an MLP with a GRU or a Transformer over the client's earlier transactions, on IEEE-CIS and PaySim. All splits are chronological, and on IEEE-CIS every model family gets the same search budget. The full report is [final_report/group9_final_report.pdf](final_report/group9_final_report.pdf).
 
-| Tuned model (IEEE-CIS test split) | AUPRC |
-|---|---|
-| XGBoost | 0.548 |
-| MLP + GRU | 0.477 |
-| MLP + Transformer | 0.466 |
-| MLP | 0.463 |
-| Logistic regression | 0.443 |
+Test results on IEEE-CIS, tuned models, mean of three seeds (± standard deviation):
+
+| Model | AUPRC | ROC-AUC | Recall at 1% FPR |
+|---|---|---|---|
+| XGBoost | 0.548 ± 0.002 | 0.906 | 0.466 |
+| MLP + GRU | 0.477 ± 0.009 | 0.877 | 0.407 |
+| MLP + Transformer | 0.466 ± 0.011 | 0.863 | 0.389 |
+| MLP | 0.463 ± 0.004 | 0.856 | 0.392 |
+| Logistic regression | 0.443 ± 0.000 | 0.865 | 0.373 |
 
 ## Contents
 
@@ -59,11 +61,36 @@ Run from `experiments/code/`, one script at a time (CPU only). The scripts write
 8. `run_bootstrap.py`, `extras.py`, `latency.py`: bootstrap intervals and latency
 9. `make_figs.py`, `gen_tables.py`: figures and tables
 
-`test_leakage.py` checks on synthetic data that history uses earlier rows only and that scaling is fitted on training rows; it needs no dataset.
-
 ```bash
 cd experiments/code
 ../../.venv/bin/python run_baselines.py
+```
+
+| Report | Script |
+|---|---|
+| Table I, Fig. 2 (tuned models) | `run_tune.py` |
+| Table II (ablations) | `run_ablation_seeds.py`, `run_nn_seeds.py` |
+| Table III, Fig. 3 (label study) | `run_gru_ssl.py`, `run_ssl_controls.py` |
+| Table IV (cases) | same six transactions as `demo/demo.py`, scored by the models of `run_tune.py` |
+| Table V (errors) | `run_errors.py` |
+| Table VI (drift) | `run_drift.py` |
+| Table VII (PaySim) | `run_paysim.py`, `run_paysim_seq.py`, `run_paysim_controls.py` |
+
+## Leakage test
+
+Checks on synthetic data that history uses earlier rows only and that scaling is fitted on training rows. It needs no dataset.
+
+```bash
+.venv/bin/python experiments/code/test_leakage.py
+```
+
+## Build the report
+
+Needs [tectonic](https://tectonic-typesetting.github.io) or another XeLaTeX distribution.
+
+```bash
+cd final_report
+tectonic group9_final_report.tex
 ```
 
 ## Run the demo

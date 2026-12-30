@@ -1,3 +1,4 @@
+"""Write the LaTeX tables and number macros of the report from the result files."""
 import json, os, glob, numpy as np
 import common as c
 O = c.OUT; T = os.path.join(c.REPORT, "tables"); os.makedirs(T, exist_ok=True)

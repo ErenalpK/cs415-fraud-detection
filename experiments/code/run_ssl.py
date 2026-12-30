@@ -1,3 +1,4 @@
+"""Masked-field pretraining of the MLP and label fraction study."""
 import sys, json, copy, numpy as np, torch, xgboost as xgb
 import common as c
 from nnlib import *
