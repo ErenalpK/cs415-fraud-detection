@@ -53,7 +53,7 @@ We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value
 \resizebox{0.97\textwidth}{!}{%
 \begin{tikzpicture}[font=\sffamily\fontsize{7.5}{8.5}\selectfont, node distance=3.5mm,
  box/.style={draw,rounded corners=2pt,align=center,minimum height=7.5mm,inner sep=2.5pt,fill=black!4},
- done/.style={box,fill=green!12,minimum width=27mm},
+ done/.style={box,fill=green!12,minimum width=37mm},
  arr/.style={-{Stealth[length=1.8mm]},thick}]
 \node[box] (raw) {Raw transactions\\IEEE-CIS, PaySim};
 \node[box,right=of raw] (split) {Chronological split\\70\% / 15\% / 15\%};
@@ -64,13 +64,17 @@ We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value
 \node[done,below=2mm of gru] (ae) {Autoencoder score};
 \node[done,below=2mm of ae] (ssl) {GRU pretraining: masked field\\+ next transaction, probe};
 \node[done,above=2mm of xgb] (tune) {Shared random search\\20 configurations per family};
-\node[done,right=8mm of mlp,yshift=-4mm] (fus) {Late fusion\\rank average,\\logistic stacker};
+\node[done,right=11mm of mlp] (fus) {Late fusion\\rank average,\\logistic stacker};
 \node[box,right=of fus,fill=blue!8] (ev) {Test metrics: AUPRC, ROC-AUC,\\R@1\%FPR, P@0.5\%, bootstrap CI,\\overlap, latency};
 \draw[arr] (raw)--(split); \draw[arr] (split)--(ent);
 \foreach \m in {xgb,mlp,gru,ae,ssl}{\draw[arr] (ent.east)--++(3mm,0)|-(\m.west);}
 \draw[arr,dashed] (tune)--(xgb);
-\draw[arr] (xgb.east)-|(fus.north); \draw[arr] (gru.east)-|(fus.south);
+\begin{scope}[on background layer]
+\node[draw=black!45,dashed,rounded corners=2pt,inner sep=1.5mm,fit=(xgb)(ssl)] (all) {};
+\end{scope}
+\draw[arr] (xgb.east)-|(fus.north); \draw[arr] (mlp)--(fus); \draw[arr] (gru.east)-|(fus.south);
 \draw[arr] (fus)--(ev);
+\draw[arr] (all.east|-ae)-|node[pos=0.25,below]{each model on its own} (ev.south);
 \end{tikzpicture}}
 \caption{Pipeline. The shared random search (top) selects each supervised configuration on validation AUPRC; no model is fitted or selected on the test split.}
 \label{fig:pipe}
@@ -86,7 +90,7 @@ u_t=\big(\texttt{card1}_t,\ \texttt{addr1}_t,\ \lfloor \mathrm{day}_t-\texttt{D1
 and $h_t$ holds the last $K$ rows $x_j$ with $u_j=u_t$ and $j<t$. We also compute six aggregates (such as the number of earlier transactions and the ratio of the amount to its earlier mean) from strictly earlier rows. History is short: 36.9\% of transactions have no earlier transaction of their client and only 5.0\% have twenty or more.
 
 \subsection{Inputs and Leakage Control}
-Category codes, frequencies, means and scales are fitted on training rows only. Trees read 439 fields, aggregates included, with missing values kept. Linear and neural models read 731 inputs: signed $\log(1+|x|)$, mean imputation, standardisation, clipping to $[-6,6]$, indicators of missing values, and log frequencies for categories. The sequence models leave out the aggregates, so the sequence is their only source of history. The raw timestamp is never an input, because all of its test values lie outside the training range.
+Category codes, frequencies, means and scales are fitted on training rows only. Trees read 439 fields, aggregates included, with missing values kept. Linear and neural models read 731 inputs: signed $\log(1+|x|)$, mean imputation, standardisation, clipping to $[-6,6]$, indicators of missing values, and log frequencies for categories. The sequence models leave out the aggregates, so the sequence is their only explicit source of history. The raw timestamp is never an input, because all of its test values lie outside the training range.
 
 \subsection{Models}
 \textbf{Baselines} are logistic regression and XGBoost. The \textbf{MLP} reads one row (with the aggregates) and is trained with binary cross entropy (BCE), BCE weighted by $\sqrt{N_-/N_+}$, or focal loss \cite{lin2017}. With $q_t$ the probability given to the true class,
@@ -227,7 +231,7 @@ Table~\ref{tab:errors} covers all test frauds. Both models catch the easy cases,
 \label{tab:drift}
 \resizebox{\columnwidth}{!}{\input{tables/drift_tab.tex}}
 \end{table}
-Validation AUPRC exceeds test AUPRC for every model (0.622 against 0.548 for XGBoost) although the fraud rate is stable, so the inputs shift. A classifier separates training from test rows with an AUC of \domainAUC. Recent data alone are not better (Table~\ref{tab:drift}): every shorter training window has a lower test AUPRC than the full one. Adding the validation month raises test AUPRC from 0.531 (one seed) to 0.599, but far more for known clients: $+0.225$ for clients seen in that month and $+0.033$ for the others. IEEE-CIS labels follow the client \cite{mcdonald2021}, so recent labels mainly identify compromised clients. The shift also affects the alert budget: a threshold set to 1\% FPR on validation gives 1.30\% for XGBoost and 1.38\% to 1.64\% for the other models on test.
+Validation AUPRC exceeds test AUPRC for every model (0.622 against 0.548 for XGBoost) although the fraud rate is stable, so the inputs shift. A classifier separates training from test rows with an AUC of \domainAUC. Recent data alone are not better (Table~\ref{tab:drift}): every shorter training window has a lower test AUPRC than the full one. Adding the validation month raises test AUPRC from 0.531 (one seed) to 0.599, but far more for known clients: $+0.225$ for clients seen in that month and $+0.033$ for the others. Fraud repeats within a client: of the 896 test transactions by clients with a fraud in the validation month, 67\% are fraud, so recent labels mainly identify compromised clients. The shift also affects the alert budget: a threshold set to 1\% FPR on validation gives 1.30\% for XGBoost and 1.38\% to 1.64\% for the other models on test.
 
 \subsection{PaySim}
 \begin{table}[t]
@@ -244,11 +248,11 @@ XGBoost & + balances & 0.978 & 1.000 & 1.000\\
 XGBoost & + balances and errors & 0.9997 & 1.000 & 1.000\\
 XGBoost & no balances, recipient history & 0.422 $\pm$ 0.062 & 0.972 & 0.736\\
 MLP & no balances & 0.426 $\pm$ 0.001 & 0.950 & 0.560\\
-MLP + GRU & no balances, recipient history & 0.575 $\pm$ 0.002 & 0.977 & 0.767\\
+MLP + GRU & no balances, recipient history & 0.575 $\pm$ 0.002 & 0.976 & 0.767\\
 \bottomrule
 \end{tabular}}
 \end{table}
-The fraud rate rises from 0.08\% in training to 0.42\% in test, because the simulator produces fewer transactions late in the month. Balance fields raise the AUPRC of XGBoost (Table~\ref{tab:paysim}) from 0.383 to 0.978, and balance errors to 0.9997, because the simulator writes the fraud into the balances. We therefore exclude them. Sender accounts almost never repeat, so the GRU reads the last five transactions of the recipient, which raises AUPRC from 0.426 (MLP) to 0.575. XGBoost with the same five transactions as extra columns reaches 0.422 and varies strongly between seeds; its best seed (0.485) stays below every GRU run. With aggregates of the recipient's history it reaches 0.344 (single run). Sequence history is thus valuable where fraud passes through reused accounts. No PaySim model was tuned, so this shows no general advantage over trees.
+The fraud rate rises from 0.08\% in training to 0.42\% in test, because the simulator produces fewer transactions late in the month. Balance fields raise the AUPRC of XGBoost (Table~\ref{tab:paysim}) from 0.383 to 0.978, and balance errors to 0.9997, because the simulator writes the fraud into the balances. We therefore exclude them. Without balances, one of the ten XGBoost seeds stopped after its first boosting round (0.179); the other nine average 0.406 $\pm$ 0.019. Sender accounts almost never repeat, so the GRU reads the last five transactions of the recipient, which raises AUPRC from 0.426 (MLP) to 0.575. XGBoost with the same five transactions as extra columns reaches 0.422 and varies strongly between seeds; its best seed (0.485) stays below every GRU run. With aggregates of the recipient's history it reaches 0.344 (single run). Sequence history is thus valuable where fraud passes through reused accounts. No PaySim model was tuned, so this shows no general advantage over trees.
 
 \subsection{Hypotheses and Success Criteria}
 Of the five hypotheses in our proposal, one holds in full. \textbf{H1} (history beats the current transaction alone) is not supported on IEEE-CIS, only on PaySim. \textbf{H2} (a tuned XGBoost is at least as good as any single network) is supported. \textbf{H3} (fusion beats both parts) and \textbf{H4} (focal or weighted loss raises recall at low FPR) are not supported. \textbf{H5} (pretraining helps most when labels are scarce) is supported only at 1\% of the labels.
