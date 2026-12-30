@@ -9,5 +9,13 @@
  "gru_K10": 0.14937500054656994,
  "gru_K20": 0.21254199964459985,
  "tuned_mlp": 0.05691699880117085,
- "tuned_gru_K3": 0.1113954995162203
+ "tuned_gru_K3": 0.1113954995162203,
+ "later_run_under_background_load": {
+  "tuned_xgb_trees": 1099,
+  "tuned_xgb_depth": 9,
+  "tuned_xgboost": 0.19852095283567905,
+  "tuned_mlp": 0.06608315743505955,
+  "tuned_gru_K3": 0.13591640163213015,
+  "tuned_trf_K10": 0.34220796078443527
+ }
 }

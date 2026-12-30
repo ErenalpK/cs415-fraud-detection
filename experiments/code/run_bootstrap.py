@@ -11,13 +11,13 @@ B = 300
 d = c.build(); te = d["split"] == 2
 y = d["y"][te]; _, client = np.unique(d["uid"][te], return_inverse=True)
 s = {}
-for m in ("xgb", "gru", "mlp"):
+for m in ("xgb", "gru", "mlp", "trf"):
     z = np.load(f"{c.OUT}/tune_{m}_scores.npz")
     assert np.array_equal(z["y_te"], y), m
     s[m] = z["te"]
 n, G = len(y), client.max() + 1
 rng = np.random.default_rng(0)
-pairs = [("xgb", "gru"), ("gru", "mlp")]
+pairs = [("xgb", "gru"), ("gru", "mlp"), ("gru", "trf"), ("xgb", "trf")]
 draw = {"row": lambda: np.bincount(rng.integers(0, n, n), minlength=n),
         "client": lambda: np.bincount(rng.integers(0, G, G), minlength=G)[client]}
 out = {f"{a}-{b}": dict(gap=float(ap(y, s[a]) - ap(y, s[b]))) for a, b in pairs}

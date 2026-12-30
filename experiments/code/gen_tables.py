@@ -106,7 +106,7 @@ if g:
         rows.append(f"{p*100:g}\\% ({n}) & {pm(g[f'xgb|{p}'])} & {pm(g[f'mlp_scratch|{p}'])} & {pm(g[f'gru_scratch|{p}'])} & "
                     f"{pm(g[f'gru_ssl|{p}'])} & {pm(g[f'gru_probe|{p}'])} & {ci3(g[f'delta_gru_ssl-gru_scratch|{p}'])}\\\\")
     w("grulf", "\n".join(rows))
-fam = {"logreg": "Logistic regression", "xgb": "XGBoost", "mlp": "MLP", "gru": "MLP + GRU"}
+fam = {"logreg": "Logistic regression", "xgb": "XGBoost", "mlp": "MLP", "gru": "MLP + GRU", "trf": "MLP + Transformer"}
 rows = []
 for k, lab in fam.items():
     t = L(f"tune_{k}.json")

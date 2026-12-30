@@ -46,6 +46,26 @@ class HistGRU(nn.Module):
         return self.head(h).squeeze(-1)
 
 
+class HistTransformer(HistGRU):
+    """HistGRU with a Transformer encoder in place of the GRU: 2 layers, 4 heads, padding masked, last step read out."""
+    def __init__(self, d_in, d_seq, K, hid=64):
+        super().__init__(d_in, d_seq, K, hid)
+        del self.gru
+        self.inp = nn.Linear(d_seq + 2, hid); self.pos = nn.Parameter(0.02 * torch.randn(1, K, hid))
+        layer = nn.TransformerEncoderLayer(hid, 4, 2 * hid, dropout=0.1, batch_first=True, norm_first=True)
+        self.trf = nn.TransformerEncoder(layer, 2, norm=nn.LayerNorm(hid), enable_nested_tensor=False)
+
+    def forward(self, x, seq):
+        n = seq[..., -1].sum(1)                     # valid steps per row (last field: validity flag)
+        z = torch.zeros(len(seq), self.pos.shape[-1]); lo = 0
+        for L in sorted({1, 2, 4, seq.shape[1]}):   # rows grouped by length, so that padding costs little
+            i = torch.where((n > lo) & (n <= L))[0]; lo = L
+            if len(i):
+                q = seq[i, -L:]
+                z = z.index_copy(0, i, self.trf(self.inp(q) + self.pos[:, -L:], src_key_padding_mask=q[..., -1] == 0)[:, -1])
+        return self.head(torch.cat([self.cur(x), z], 1)).squeeze(-1)
+
+
 def seq_setup(d, Zt, names, Kmax):
     """Tensors for history sequences: selected per-step fields, previous-row index (nearest first), timestamps."""
     import pandas as pd

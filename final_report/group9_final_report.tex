@@ -35,14 +35,14 @@ Fraud labels are rare and fraud changes over time, so a detector must be judged 
 \section{Introduction}
 Banks must decide within milliseconds whether a transaction is legitimate. Given a transaction $x_t$ and the history $h_t$ of the same client, we learn a score $s(x_t,h_t)\in[0,1]$ for the label $y_t\in\{0,1\}$ and raise an alert when the score exceeds a threshold. Four properties make this hard. (i) \emph{Imbalance}: a few percent of transactions or fewer are fraud, so accuracy is meaningless. (ii) \emph{Drift}: fraud changes over time, so random splits are optimistic \cite{dalpozzolo2018}. (iii) \emph{Limited capacity}: investigators can check only a few alerts, so performance matters at a low false positive rate. (iv) \emph{Latency}: scoring must happen online.
 
-We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value beyond gradient boosted trees, which are known to be strong on tabular data \cite{grinsztajn2022,shwartz2022}? \textbf{Q2:} can self-supervised pretraining on unlabelled transactions reduce the number of labels needed? Our contributions are a chronological pipeline with leakage control and a causal client history; a comparison of four model families under an equal search budget; GRU pretraining evaluated at 1\% to 100\% of the labels; and analyses of drift, leakage and individual errors that explain the results. Code and demo: \href{https://github.com/ErenalpK/cs415-fraud-detection}{\mbox{github.com/ErenalpK/cs415-fraud-detection}}.
+We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value beyond gradient boosted trees, which are known to be strong on tabular data \cite{grinsztajn2022,shwartz2022}? \textbf{Q2:} can self-supervised pretraining on unlabelled transactions reduce the number of labels needed? Our contributions are a chronological pipeline (Fig.~\ref{fig:pipe}) with leakage control and a causal client history; a comparison of five model families under an equal search budget; GRU pretraining evaluated at 1\% to 100\% of the labels; and analyses of drift, leakage and individual errors that explain the results. Code and demo: \href{https://github.com/ErenalpK/cs415-fraud-detection}{\mbox{github.com/ErenalpK/cs415-fraud-detection}}.
 
 \section{Related Work}
 \textbf{Evaluation.} Dal Pozzolo \emph{et al.}\ \cite{dalpozzolo2018} argue for time ordered evaluation and for precision among the few alerts that can be checked. Saito and Rehmsmeier \cite{saito2015} show that the precision and recall plot is more informative than ROC on imbalanced data. We follow both.
 
 \textbf{Client history.} Bahnsen \emph{et al.}\ \cite{bahnsen2016} study aggregates over a card's past transactions, and the winning IEEE-CIS solution \cite{mcdonald2021} rebuilds a client identifier and aggregates over it. Jurgovsky \emph{et al.}\ \cite{jurgovsky2018} find that an LSTM over the card's sequence improves on a static learner mainly for face-to-face purchases, and that the two detect different frauds, which motivates fusion. IEEE-CIS holds online purchases, where the value of sequences is less clear.
 
-\textbf{Trees and deep networks.} XGBoost \cite{chen2016} is a standard learner for tabular data. Grinsztajn \emph{et al.}\ \cite{grinsztajn2022} find tree ensembles ahead of deep models on 45 datasets. Shwartz-Ziv and Armon \cite{shwartz2022} agree, but report that an ensemble of both beats XGBoost alone, and Gorishniy \emph{et al.}\ \cite{gorishniy2021} find no method that is best everywhere. A tuned XGBoost is therefore our main baseline. These studies compare models that read single rows; we also give the network the client's history.
+\textbf{Trees and deep networks.} XGBoost \cite{chen2016} is a standard learner for tabular data. Grinsztajn \emph{et al.}\ \cite{grinsztajn2022} find tree ensembles ahead of deep models on 45 datasets. Shwartz-Ziv and Armon \cite{shwartz2022} agree, but report that an ensemble of both beats XGBoost alone, and Gorishniy \emph{et al.}\ \cite{gorishniy2021} find no method that is best everywhere. These studies use single rows; we also give the network the client's history.
 
 \textbf{Imbalance and anomalies.} Focal loss \cite{lin2017} reduces the weight of easy examples. Carcillo \emph{et al.}\ \cite{carcillo2021} combine unsupervised outlier scores with a supervised classifier; we test this with an autoencoder.
 
@@ -60,7 +60,7 @@ We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value
 \node[box,right=of split] (ent) {Causal entity history\\+ encodings fitted on train};
 \node[done,right=8mm of ent,yshift=11mm] (xgb) {XGBoost, logistic reg.};
 \node[done,below=2mm of xgb] (mlp) {MLP (BCE / weighted / focal)};
-\node[done,below=2mm of mlp] (gru) {MLP + GRU over $K$ prior txns};
+\node[done,below=2mm of mlp] (gru) {MLP + GRU or Transformer\\over $K$ prior txns};
 \node[done,below=2mm of gru] (ae) {Autoencoder score};
 \node[done,below=2mm of ae] (ssl) {GRU pretraining: masked field\\+ next transaction, probe};
 \node[done,above=2mm of xgb] (tune) {Shared random search\\20 configurations per family};
@@ -77,8 +77,6 @@ We ask two questions. \textbf{Q1:} do deep sequence models and hybrids add value
 \end{figure*}
 
 \section{Proposed Approach}
-Figure~\ref{fig:pipe} shows the pipeline.
-
 \subsection{Causal Client History}
 IEEE-CIS has no account identifier. Field \texttt{D1} counts the days since the card was first seen, so subtracting it from the transaction day gives a value that stays constant for one client \cite{mcdonald2021}. Our client key is
 \begin{equation}
@@ -88,7 +86,7 @@ u_t=\big(\texttt{card1}_t,\ \texttt{addr1}_t,\ \lfloor \mathrm{day}_t-\texttt{D1
 and $h_t$ holds the last $K$ rows $x_j$ with $u_j=u_t$ and $j<t$. We also compute six aggregates (such as the number of earlier transactions and the ratio of the amount to its earlier mean) from strictly earlier rows. History is short: 36.9\% of transactions have no earlier transaction of their client and only 5.0\% have twenty or more.
 
 \subsection{Inputs and Leakage Control}
-Category codes, frequencies, means and scales are fitted on training rows only. Trees read 439 fields, aggregates included, with missing values kept. Linear and neural models read 731 inputs: signed $\log(1+|x|)$, mean imputation, standardisation, clipping to $[-6,6]$, indicators of missing values, and log frequencies for categories. The MLP + GRU leaves out the aggregates, so the GRU is its only source of history. The raw timestamp is never an input, because all of its test values lie outside the training range.
+Category codes, frequencies, means and scales are fitted on training rows only. Trees read 439 fields, aggregates included, with missing values kept. Linear and neural models read 731 inputs: signed $\log(1+|x|)$, mean imputation, standardisation, clipping to $[-6,6]$, indicators of missing values, and log frequencies for categories. The sequence models leave out the aggregates, so the sequence is their only source of history. The raw timestamp is never an input, because all of its test values lie outside the training range.
 
 \subsection{Models}
 \textbf{Baselines} are logistic regression and XGBoost. The \textbf{MLP} reads one row (with the aggregates) and is trained with binary cross entropy (BCE), BCE weighted by $\sqrt{N_-/N_+}$, or focal loss \cite{lin2017}. With $q_t$ the probability given to the true class,
@@ -101,7 +99,7 @@ where $\alpha_t$ is 0.25 for fraud and 0.75 otherwise. The \textbf{MLP + GRU} jo
 z_k&=\mathrm{GRU}\big(z_{k-1},\,[\tilde{x}_k;\ \log(1+\Delta_k);\ v_k]\big),\label{eq:gru}\\
 s(x_t,h_t)&=\sigma\big(g([\phi(x_t);\ z_{K+1}])\big).\label{eq:head}
 \end{align}
-Here $\tilde{x}_k$ are 41 fields of step $k$, $\Delta_k$ is the time gap to the current transaction in hours, $v_k$ is 0 for padding and 1 otherwise, and $g$ is a head with one hidden layer. An \textbf{autoencoder} trained on legitimate rows only gives an anomaly score. \textbf{Fusion} averages the ranks of two models or fits a logistic stacker on validation scores.
+Here $\tilde{x}_k$ are 41 fields of step $k$, $\Delta_k$ is the time gap to the current transaction in hours, $v_k$ is 0 for padding and 1 otherwise, and $g$ is a head with one hidden layer. The \textbf{MLP + Transformer} replaces the GRU with a Transformer encoder \cite{vaswani2017} (two layers, four heads, learned positions, padding masked) and passes its last output to $g$. An \textbf{autoencoder} trained on legitimate rows only gives an anomaly score. \textbf{Fusion} averages the ranks of two models or fits a logistic stacker on validation scores.
 
 \subsection{Self-Supervised Pretraining}
 We pretrain the MLP + GRU ($K=10$) on all 413,378 training rows without labels. A random mask $m$ hides 25\% of the current inputs and a linear decoder $\psi$ reconstructs them; a linear map $W$ predicts the fields of the next transaction from the GRU state:
@@ -109,7 +107,7 @@ We pretrain the MLP + GRU ($K=10$) on all 413,378 training rows without labels. 
 \mathcal{L}_{\text{mask}}&=\tfrac{1}{|m|}\textstyle\sum_{i:\,m_i=1}\big(\psi(\phi(x\odot(1-m)))_i-x_i\big)^2,\label{eq:lmask}\\
 \mathcal{L}_{\text{next}}&=\frac{\sum_{k} v_k v_{k+1}\,\frac{1}{d}\,\|W z_k-\tilde{x}_{k+1}\|^2}{\sum_{k} v_k v_{k+1}}.\label{eq:lnext}
 \end{align}
-We minimise $\mathcal{L}_{\text{mask}}+\mathcal{L}_{\text{next}}$ for 6 epochs and then fine-tune all weights on a random fraction $p$ of the labelled rows. The control is the same network trained from scratch on the same rows with the same settings. Validation labels are reduced to the same fraction, so that scarce training labels are not combined with plentiful validation labels. A frozen probe, which trains only the head on the pretrained encoder, measures what the network learned before seeing labels; its control is a frozen encoder with random weights.
+We minimise $\mathcal{L}_{\text{mask}}+\mathcal{L}_{\text{next}}$ for 6 epochs and then fine-tune all weights on a random fraction $p$ of the labelled rows. The control is the same network trained from scratch on the same rows with the same settings. Validation labels are reduced to the same fraction. A frozen probe, which trains only the head on the pretrained encoder, measures what the network learned before seeing labels; its control is a frozen encoder with random weights.
 
 \section{Results and Discussion}
 \subsection{Datasets and Setup}
@@ -117,9 +115,9 @@ We minimise $\mathcal{L}_{\text{mask}}+\mathcal{L}_{\text{next}}$ for 6 epochs a
 
 \textbf{Metrics.} The main metric is AUPRC $=\sum_n (R_n-R_{n-1})P_n$ over precision $P_n$ and recall $R_n$. We also report ROC-AUC and the recall at a false positive rate (FPR) of 1\%, and the precision among the 0.5\% of test transactions with the highest scores (P@0.5\%, 443 alerts). Brackets give 95\% intervals: from 300 paired bootstrap samples of the test rows for comparisons on one seed, and from a $t$ interval over seeds in the label study. Because frauds cluster by client, we also resample whole clients.
 
-\textbf{Search budget.} Each family gets 20 random configurations, ranked by validation AUPRC. The best one is retrained with three seeds and evaluated on the test split. The search covers the regularisation of logistic regression; depth, learning rate, sampling rates, child weight and L2 penalty of XGBoost; layers, dropout, learning rate, weight decay, batch size, loss and learned category embeddings of the MLP; and $K\in\{3,10\}$, hidden size, learning rate, weight decay and batch size of the MLP + GRU. The budget is equal in trials, not in every detail: the layers and dropout of the MLP + GRU stay fixed. Networks are trained with AdamW and early stopping on validation AUPRC, for at most 12 epochs (MLP) or 8 (MLP + GRU). Compared with our proposal, we ran 20 trials instead of 30 and mostly three seeds instead of five, and used a GRU but no LSTM. Everything runs on the CPU of an Apple M2 laptop.
+\textbf{Search budget.} Each family gets 20 random configurations, ranked by validation AUPRC. The best one is retrained with three seeds and evaluated on the test split. The search covers the regularisation of logistic regression; depth, learning rate, sampling rates, child weight and L2 penalty of XGBoost; layers, dropout, learning rate, weight decay, batch size, loss and learned category embeddings of the MLP; and $K\in\{3,10\}$, hidden size, learning rate, weight decay and batch size of the two sequence models, which share the same 20 configurations. The budget is equal in trials, not in every detail: the layers and dropout of the sequence models stay fixed. Networks are trained with AdamW and early stopping on validation AUPRC, for at most 12 epochs (MLP) or 8 (sequence models). Our proposal planned 30 trials, five seeds and an LSTM; we ran 20 trials and mostly three seeds, with a GRU and a Transformer. Everything runs on the CPU of an Apple M2 laptop.
 
-\textbf{Fixed configurations.} The ablations use one configuration per family, fixed by hand before the search: XGBoost with depth 7, learning rate 0.1 and early stopping; an MLP with layers of 512, 256 and 128 units, dropout 0.2 and learning rate $10^{-3}$; and a GRU with 64 hidden units. In the history length ablation $K=0$ is the matching control without history. In the label study, fine-tuning and training from scratch both use a learning rate of $5\cdot10^{-4}$, and we repeat the comparison at $10^{-3}$.
+\textbf{Fixed configurations.} The ablations use one configuration per family, fixed by hand before the search: XGBoost with depth 7, learning rate 0.1 and early stopping; an MLP with layers of 512, 256 and 128 units, dropout 0.2 and learning rate $10^{-3}$; and a GRU with 64 hidden units. In the label study, fine-tuning and training from scratch both use a learning rate of $5\cdot10^{-4}$, and we repeat the comparison at $10^{-3}$.
 
 \subsection{Q1: Do Sequence Models Beat Trees?}
 \begin{table}[t]
@@ -134,21 +132,21 @@ We minimise $\mathcal{L}_{\text{mask}}+\mathcal{L}_{\text{next}}$ for 6 epochs a
 \caption{Precision and recall (left) and ROC curves (right) on the IEEE-CIS test split, for the tuned models of Table~\ref{tab:tune} (seed 0).}
 \label{fig:pr}
 \end{figure*}
-No. Table~\ref{tab:tune} shows that XGBoost (depth 9, 1,099 trees) leads the best neural model by 0.071 AUPRC. On seed 0 the gap is 0.083, with an interval of [0.073, 0.093] over rows and [0.050, 0.114] over clients. Among the 443 highest scores the models are closer: averaged over the seeds, 93.9\% of the alerts of XGBoost are fraud, against 90.7\% for the MLP. The search improves every family slightly and does not change the ranking, so the gap is not caused by unequal tuning. Fig.~\ref{fig:pr} shows XGBoost ahead over most of the precision and recall curve. The MLP + GRU is 0.015 above the MLP on average, but on seed 0 the interval of this gain includes zero ([$-$0.005, 0.012] over rows), and the two differ in architecture as well as in history.
+No. Table~\ref{tab:tune} shows that XGBoost (depth 9, 1,099 trees) leads the best neural model by 0.071 AUPRC. On seed 0 the gap is 0.083, with an interval of [0.073, 0.093] over rows and [0.050, 0.114] over clients. Among the 443 highest scores the models are closer: averaged over the seeds, 93.9\% of the alerts of XGBoost are fraud, against 92.5\% for the MLP + Transformer, the best network here. Fig.~\ref{fig:pr} shows XGBoost ahead over most of the precision and recall curve. The search does not change the ranking of the four families we also ran untuned, so the gap is not caused by unequal tuning. The MLP + GRU is 0.015 above the MLP on average, but on seed 0 the interval of this gain includes zero ([$-$0.005, 0.012] over rows), and the two differ in architecture as well as in history. Replacing the GRU with a Transformer does not help: it is 0.011 lower on average, which is within seed noise, and on seed 0 it is 0.013 higher ([0.004, 0.020] over rows, [$-$0.013, 0.035] over clients). So the gap to XGBoost is not specific to the GRU.
 
 \begin{table}[t]
 \centering\tblsize
-\caption{Ablations on IEEE-CIS with configurations fixed by hand. Test AUPRC; $\pm$ is the standard deviation over three seeds, rows without it are single runs.}
+\caption{Ablations on IEEE-CIS with configurations fixed by hand. Test AUPRC; mean $\pm$ standard deviation over three seeds.}
 \label{tab:abl}
 \begin{tabular}{@{}llc@{}}
 \toprule
 Question & Variant & Test AUPRC\\
 \midrule
-History as & XGBoost, no aggregates & 0.537\\
-aggregates & XGBoost + history aggregates & 0.531\\
+History as & XGBoost, no aggregates & 0.538 $\pm$ 0.001\\
+aggregates & XGBoost + history aggregates & 0.530 $\pm$ 0.002\\
 \addlinespace
-Autoencoder & Reconstruction error alone & 0.120\\
- & XGBoost + aggregates + error & 0.527\\
+Autoencoder & Reconstruction error alone & 0.120 $\pm$ 0.000\\
+ & XGBoost + aggregates + error & 0.531 $\pm$ 0.003\\
 \addlinespace
 History as & GRU, $K=0$ (no history) & \gruZeroAP{} $\pm$ \gruZeroAPs\\
 sequence & GRU, $K=3$ & \gruThreeAP{} $\pm$ \gruThreeAPs\\
@@ -162,7 +160,7 @@ MLP loss & BCE & \bceAP{} $\pm$ \bceAPs\\
 \end{tabular}
 \end{table}
 
-\textbf{Ablations (Table~\ref{tab:abl}).} Neither form of history improves the average. In our progress report the GRU gained 3.0\% at $K=3$. That gain disappeared once we removed the raw timestamp from the inputs: it most likely reflected how the two networks extrapolate on an input outside its training range, not a benefit of history. History is short for most clients, and the count and time fields of IEEE-CIS already summarise a card's past. Focal loss and BCE are within seed noise, and all three losses give a recall of 0.39 to 0.40 at 1\% FPR. The autoencoder ranks fraud above chance (ROC-AUC 0.777) but adds nothing to XGBoost.
+\textbf{Ablations (Table~\ref{tab:abl}).} Neither form of history improves the average. The 3.0\% gain of the GRU at $K=3$ in our progress report disappeared once we removed the raw timestamp from the inputs, so it most likely came from extrapolation on that input, not from history. History is short for most clients, and the count and time fields of IEEE-CIS already summarise a card's past. The three losses give a recall of 0.39 to 0.40 at 1\% FPR. The autoencoder ranks fraud above chance (ROC-AUC 0.777) but adds nothing to XGBoost.
 
 \textbf{Fusion.} Averaging ranks with a neural model lowers the AUPRC of XGBoost by 0.009 to 0.023. The stacker gives XGBoost a weight of about 0.95 and gains at most 0.001.
 
@@ -191,7 +189,7 @@ Labels & XGB & Scr. & Pre. & Gain & Rand. & Pre.\\
 \bottomrule
 \end{tabular}}
 \end{table}
-Only when labels are very scarce (Fig.~\ref{fig:lf}, Table~\ref{tab:lf}). With 1\% of the labels (about 145 frauds) the pretrained GRU reaches 0.355 against 0.339 from scratch, a paired gain of $+0.016$ with the same sign in all five seeds. At a learning rate of $10^{-3}$ the gain is similar but less certain ($+0.019$ [$-$0.011, $+$0.049]), and an MLP from scratch reaches 0.348, so the benefit is small. From 5\% on no gain is distinguishable from zero. The frozen encoders show what pretraining learned: at 5\% and 20\% of the labels the pretrained encoder beats a random one by 0.039 and 0.037, with intervals above zero, but at 1\% the two are equal within noise. The pretrained features thus carry fraud information, but with 5\% of the labels or more, training from scratch finds it as well. XGBoost is best at every share: with 5\% of the labels it reaches 0.446, close to the 0.464 of the pretrained GRU with all labels. On this dataset a stronger supervised learner saves more labels than pretraining.
+Only when labels are very scarce (Fig.~\ref{fig:lf}, Table~\ref{tab:lf}). With 1\% of the labels (about 145 frauds) the pretrained GRU reaches 0.355 against 0.339 from scratch, a paired gain of $+0.016$ with the same sign in all five seeds. At a learning rate of $10^{-3}$ the gain is similar but less certain ($+0.019$ [$-$0.011, $+$0.049]), and an MLP from scratch reaches 0.348, so the benefit is small. From 5\% on no gain is distinguishable from zero. The frozen encoders show what pretraining learned: at 5\% and 20\% of the labels the pretrained encoder beats a random one by 0.039 and 0.037, with intervals above zero, but at 1\% the two are equal within noise. The pretrained features thus carry fraud information, but from 5\% on, training from scratch finds it as well. XGBoost is best at every share: with 5\% of the labels it reaches 0.446, close to the 0.464 of the pretrained GRU with all labels.
 
 \subsection{Qualitative Results}
 \begin{table}[t]
@@ -212,7 +210,7 @@ Transaction & Label & $n$ & XGBoost & MLP + GRU\\
 \bottomrule
 \end{tabular}}
 \end{table}
-Table~\ref{tab:cases} shows successful and unsuccessful cases. The second fraud repeats a purchase within six minutes; only the GRU reads that sequence and catches it. The third client has no history, and only XGBoost recognises the combination of raw fields. The fourth fraud looks like an ordinary purchase in both the row and the history, and both models miss it. The last row is a false alarm: a legitimate client who repeats a small purchase every few minutes.
+Table~\ref{tab:cases} shows successful and unsuccessful cases. The second fraud repeats a purchase within six minutes; only the GRU reads that sequence and catches it. The third client has no history, and only XGBoost recognises the combination of raw fields. The fourth fraud looks ordinary in both row and history, and both models miss it. The last row is a false alarm: a legitimate client who repeats a small purchase every few minutes.
 
 \begin{table}[t]
 \centering\tblsize
@@ -220,7 +218,7 @@ Table~\ref{tab:cases} shows successful and unsuccessful cases. The second fraud 
 \label{tab:errors}
 \resizebox{\columnwidth}{!}{\input{tables/errors_tab.tex}}
 \end{table}
-Table~\ref{tab:errors} extends this to all test frauds. Both models catch the easy cases, mostly small product C purchases. XGBoost alone catches 283 frauds with larger amounts. The GRU alone catches 120, and these have the longest histories. Half of the frauds are caught by neither model; two thirds of them are product W purchases. The Jaccard overlap of the frauds they catch is 0.74. The models are therefore complementary, but the frauds only the GRU finds are few, which likely explains why fusion does not help.
+Table~\ref{tab:errors} covers all test frauds. Both models catch the easy cases, mostly small product C purchases. XGBoost alone catches 283 frauds with larger amounts. The GRU alone catches 120, and these have the longest histories. Half of the frauds are caught by neither model; two thirds of them are product W purchases. The Jaccard overlap of the frauds they catch is 0.74. The models are complementary, but the GRU adds few frauds, which likely explains why fusion does not help.
 
 \subsection{Drift}
 \begin{table}[t]
@@ -229,7 +227,7 @@ Table~\ref{tab:errors} extends this to all test frauds. Both models catch the ea
 \label{tab:drift}
 \resizebox{\columnwidth}{!}{\input{tables/drift_tab.tex}}
 \end{table}
-Validation AUPRC exceeds test AUPRC for every model (0.622 against 0.548 for XGBoost) although the fraud rate is stable, so the inputs shift. A classifier separates training from test rows with an AUC of \domainAUC. Recent data alone are not better (Table~\ref{tab:drift}): every shorter training window has a lower test AUPRC than the full one. Adding the validation month raises test AUPRC from 0.531 to 0.599, but far more for known clients: $+0.225$ for clients seen in that month and $+0.033$ for the others. IEEE-CIS labels follow the client \cite{mcdonald2021}, so recent labels mainly identify compromised clients. The shift also affects the alert budget: a threshold set to 1\% FPR on validation gives 1.30\% for XGBoost and 1.38\% to 1.64\% for the other models on test.
+Validation AUPRC exceeds test AUPRC for every model (0.622 against 0.548 for XGBoost) although the fraud rate is stable, so the inputs shift. A classifier separates training from test rows with an AUC of \domainAUC. Recent data alone are not better (Table~\ref{tab:drift}): every shorter training window has a lower test AUPRC than the full one. Adding the validation month raises test AUPRC from 0.531 (one seed) to 0.599, but far more for known clients: $+0.225$ for clients seen in that month and $+0.033$ for the others. IEEE-CIS labels follow the client \cite{mcdonald2021}, so recent labels mainly identify compromised clients. The shift also affects the alert budget: a threshold set to 1\% FPR on validation gives 1.30\% for XGBoost and 1.38\% to 1.64\% for the other models on test.
 
 \subsection{PaySim}
 \begin{table}[t]
@@ -250,21 +248,21 @@ MLP + GRU & no balances, recipient history & 0.575 $\pm$ 0.002 & 0.977 & 0.767\\
 \bottomrule
 \end{tabular}}
 \end{table}
-Table~\ref{tab:paysim} gives the results. The fraud rate rises from 0.08\% in training to 0.42\% in test, because the simulator produces fewer transactions late in the month. With type, amount and hour XGBoost reaches an AUPRC of 0.383. Adding the balance fields raises it to 0.978, and adding balance errors to 0.9997, because the simulator writes the fraud into the balances. We therefore exclude them. Sender accounts almost never repeat, so the GRU reads the last five transactions of the recipient, which raises AUPRC from 0.426 (MLP) to 0.575. XGBoost with the same five transactions as extra columns reaches 0.422 and varies strongly between seeds; its best seed (0.485) stays below every GRU run. With aggregates of the recipient's history it reaches 0.344 (single run). Sequence history is thus valuable where fraud passes through reused accounts, and here the GRU uses it better. No PaySim model was tuned, so this shows no general advantage over trees.
+Table~\ref{tab:paysim} gives the results. The fraud rate rises from 0.08\% in training to 0.42\% in test, because the simulator produces fewer transactions late in the month. Balance fields raise the AUPRC of XGBoost from 0.383 to 0.978, and balance errors to 0.9997, because the simulator writes the fraud into the balances. We therefore exclude them. Sender accounts almost never repeat, so the GRU reads the last five transactions of the recipient, which raises AUPRC from 0.426 (MLP) to 0.575. XGBoost with the same five transactions as extra columns reaches 0.422 and varies strongly between seeds; its best seed (0.485) stays below every GRU run. With aggregates of the recipient's history it reaches 0.344 (single run). Sequence history is thus valuable where fraud passes through reused accounts. No PaySim model was tuned, so this shows no general advantage over trees.
 
 \subsection{Hypotheses and Success Criteria}
 Of the five hypotheses in our proposal, one holds in full. \textbf{H1} (history beats the current transaction alone) is not supported on IEEE-CIS, only on PaySim. \textbf{H2} (a tuned XGBoost is at least as good as any single network) is supported. \textbf{H3} (fusion beats both parts) and \textbf{H4} (focal or weighted loss raises recall at low FPR) are not supported. \textbf{H5} (pretraining helps most when labels are scarce) is supported only at 1\% of the labels.
 
-Of the nine success criteria (S1--S9) in the proposal, five are met: ROC-AUC of XGBoost at least 0.90 (0.906); overlap at most 0.8 (0.74); PaySim AUPRC at least 0.90, with the effect of the balance fields reported; seed deviation at most 0.01 for the tuned models and latency below 10\,ms; and a pretrained GRU that with 20\% of the labels reaches 90\% of the AUPRC from scratch with all labels (0.452 of 0.471, 96\%). Four are missed: an MLP within 0.02 ROC-AUC of XGBoost (0.856 against 0.906); a 10\% gain from history; a 5\% gain from fusion; and a 15\% gain from pretraining at 5\% of the labels (1\%).
+Of the nine success criteria (S1--S9) in the proposal, five are met: ROC-AUC of XGBoost at least 0.90 (0.906); overlap at most 0.8 (0.74); PaySim AUPRC at least 0.90, with the effect of the balance fields reported; seed deviation at most 0.01 for the tuned models named in the proposal (the added Transformer has 0.011) and latency below 10\,ms; and a pretrained GRU that with 20\% of the labels reaches 90\% of the AUPRC from scratch with all labels (0.452 of 0.471, 96\%). Four are missed: an MLP within 0.02 ROC-AUC of XGBoost (0.856 against 0.906); a 10\% gain from history; a 5\% gain from fusion; and a 15\% gain from pretraining at 5\% of the labels (1\%).
 
 \subsection{Latency and Limitations}
-Scoring one transaction takes 0.14\,ms with XGBoost and 0.11\,ms with the MLP + GRU, without the history lookup. The main limitations are the approximate client key, which merges and splits some clients; the use of one validation split for early stopping, selection and thresholds; few seeds; a CPU budget that excluded Transformers and graph models; and the simulated nature of PaySim.
+Scoring one transaction takes 0.14\,ms with XGBoost and 0.11\,ms with the MLP + GRU, without the history lookup; the MLP + Transformer takes about 0.34\,ms (timed later, under background load). The main limitations are the approximate client key, which merges and splits some clients; the use of one validation split for early stopping, selection and thresholds; few seeds; a CPU budget that limited us to small sequence models and excluded graph models; and the simulated nature of PaySim.
 
 \section{Conclusion}
-Under a chronological protocol and an equal search budget, deep sequence models and hybrids do not add value beyond a tuned XGBoost on IEEE-CIS (Q1), and pretraining reduces the labels needed only when 1\% of them are available (Q2). History matters for clients with long sequences and for reused recipient accounts, not on average. Two lessons carry over to other fraud systems: inputs that grow with time can create gains that are not real, and results should be reported separately for new and returning clients. Future work includes larger sequence encoders, graph models that link clients through shared devices and addresses, and evaluation on real bank data with delayed labels.
+Under a chronological protocol and an equal search budget, deep sequence models and hybrids do not add value beyond a tuned XGBoost on IEEE-CIS (Q1), and pretraining reduces the labels needed only when 1\% of them are available (Q2). History matters for clients with long sequences and for reused recipient accounts, not on average. Two lessons carry over to other fraud systems: inputs that grow with time can create false gains, and results should be reported separately for new and returning clients. Future work includes graph models that link clients through shared devices and addresses, and evaluation on real bank data with delayed labels.
 
 \appendix[Contributions of the Group Members]
-\textbf{Erenalp Küçükodacı:} client key and history features; GRU history model and history length ablation; GRU pretraining and label study; drift, threshold and error analysis; demo program; introduction, related work and conclusion; integration of the report.
+\textbf{Erenalp Küçükodacı:} client key and history features; GRU and Transformer history models and history length ablation; GRU pretraining and label study; drift, threshold and error analysis; demo program; introduction, related work and conclusion; integration of the report.
 
 \textbf{Mehmet Pekpak:} data loading and splits; logistic regression, XGBoost and aggregate baselines; MLP and loss study; autoencoder; metrics, bootstrap intervals and latency; fusion and stacking; PaySim preprocessing, leakage study and neural models; figures.
 
@@ -291,7 +289,8 @@ Kazımcan Şahin, a group member at the progress report stage, was responsible f
 \bibitem{yoon2020} J. Yoon, Y. Zhang, J. Jordon, and M. van der Schaar, ``VIME: Extending the success of self- and semi-supervised learning to tabular domain,'' in \emph{Proc.\ NeurIPS}, 2020.
 \bibitem{babaev2020} D. Babaev \emph{et al.}, ``CoLES: Contrastive learning for event sequences with self-supervision,'' arXiv:2002.08232, 2020.
 \bibitem{cho2014} K. Cho \emph{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \emph{Proc.\ EMNLP}, 2014, pp.~1724--1734.
-\bibitem{ieeecis} IEEE-CIS Fraud Detection, Kaggle competition. [Online]. Available: \href{https://www.kaggle.com/c/ieee-fraud-detection}{https://www.kaggle.com/c/ieee-fraud-detection}
-\bibitem{lopezrojas2016} E. A. Lopez-Rojas, A. Elmir, and S. Axelsson, ``PaySim: A financial mobile money simulator for fraud detection,'' in \emph{Proc.\ European Modeling and Simulation Symp.\ (EMSS)}, 2016, pp.~249--255.
+\bibitem{vaswani2017} A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Proc.\ NeurIPS}, 2017.
+\bibitem{ieeecis} IEEE-CIS Fraud Detection, Kaggle competition. [Online]. Available:\\ \href{https://www.kaggle.com/c/ieee-fraud-detection}{kaggle.com/c/ieee-fraud-detection}
+\bibitem{lopezrojas2016} E. A. Lopez-Rojas, A. Elmir, and S. Axelsson, ``PaySim: A financial mobile money simulator for fraud detection,'' in \emph{Proc.\ EMSS}, 2016, pp.~249--255.
 \end{thebibliography}}
 \end{document}

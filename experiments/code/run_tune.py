@@ -1,6 +1,6 @@
 """Random search with the same budget for every model family.
 
-Usage: python run_tune.py {logreg|xgb|mlp|gru}
+Usage: python run_tune.py {logreg|xgb|mlp|gru|trf}
 Selection uses validation AUPRC; the best configuration is retrained with seeds 0-2."""
 import os, sys, json, time, numpy as np, torch, torch.nn as nn, xgboost as xgb
 from sklearn.linear_model import LogisticRegression
@@ -15,7 +15,7 @@ rng = np.random.default_rng(42)
 logu = lambda lo, hi: float(np.exp(rng.uniform(np.log(lo), np.log(hi))))
 pick = lambda opts: opts[rng.integers(len(opts))]
 
-if FAM in ("logreg", "mlp", "gru"):
+if FAM in ("logreg", "mlp", "gru", "trf"):
     Z, names = c.nn_matrix(d); Zt = torch.from_numpy(Z)
 
 
@@ -61,12 +61,12 @@ elif FAM == "mlp":
         fit(m, Z, y, tr, va, mb, loss=cfg["loss"], epochs=12, lr=cfg["lr"], bs=cfg["bs"], seed=seed, wd=cfg["wd"], verbose=False)
         return predict(m, Z, va, mb), predict(m, Z, te, mb)
 
-elif FAM == "gru":
+elif FAM in ("gru", "trf"):  # same 20 configurations for both
     base_cols = [i for i, n in enumerate(names) if n.replace("_isna", "") not in c.HIST_COLS]; bt = torch.tensor(base_cols)
     Zs, histt, dt, d_seq = seq_setup(d, Zt, names, 10)
     sample = lambda: dict(K=pick([3, 10]), hid=pick([32, 64, 128]), lr=logu(3e-4, 3e-3), wd=logu(1e-6, 1e-3), bs=pick([1024, 2048]))
     def train(cfg, seed):
-        torch.manual_seed(seed); m = HistGRU(len(base_cols), d_seq, cfg["K"] + 1, hid=cfg["hid"])
+        torch.manual_seed(seed); m = (HistGRU if FAM == "gru" else HistTransformer)(len(base_cols), d_seq, cfg["K"] + 1, hid=cfg["hid"])
         mb = seq_batcher(Zt, Zs, histt, dt, cfg["K"], bt)
         fit(m, Z, y, tr, va, mb, epochs=8, lr=cfg["lr"], bs=cfg["bs"], seed=seed, wd=cfg["wd"], verbose=False)
         return predict(m, Z, va, mb), predict(m, Z, te, mb)

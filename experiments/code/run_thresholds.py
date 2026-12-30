@@ -3,7 +3,7 @@ import json, os, numpy as np
 from sklearn.metrics import precision_recall_curve
 
 OUT = os.environ.get("OUT_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results"))
-FAMS = ["logreg", "xgb", "mlp", "gru"]
+FAMS = ["logreg", "xgb", "mlp", "gru", "trf"]
 
 
 def tau_at_fpr(y, s, fpr=0.01):

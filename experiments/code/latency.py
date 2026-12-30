@@ -3,7 +3,7 @@
 Networks use random weights, since latency depends only on the architecture."""
 import os, time, json, numpy as np, torch
 import common as c, xgboost as xgb
-from nnlib import MLP, HistGRU
+from nnlib import MLP, HistGRU, HistTransformer
 torch.set_num_threads(1)
 out = {}
 d = c.build(); X = d["X"][:300]
@@ -43,4 +43,6 @@ with torch.no_grad():
     mt = MLP(Dt, tuple(tm["h"]), tm["p"]).eval(); xt = torch.randn(1, Dt); out["tuned_mlp"] = med(lambda: mt(xt))
     gt = HistGRU(Db, 41, tg["K"] + 1, hid=tg["hid"]).eval(); xb = torch.randn(1, Db); sq = torch.randn(1, tg["K"] + 1, 43)
     out[f"tuned_gru_K{tg['K']}"] = med(lambda: gt(xb, sq))
+    tt = json.load(open(c.OUT + "/tune_trf.json"))["best_cfg"]; sq = torch.randn(1, tt["K"] + 1, 43); sq[..., -1] = 1  # full history
+    ft = HistTransformer(Db, 41, tt["K"] + 1, hid=tt["hid"]).eval(); out[f"tuned_trf_K{tt['K']}"] = med(lambda: ft(xb, sq))
 json.dump(out, open(c.OUT + "/latency.json", "w"), indent=1); print(out)

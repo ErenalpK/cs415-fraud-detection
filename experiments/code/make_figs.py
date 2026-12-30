@@ -6,7 +6,7 @@ import common as c
 O = c.OUT; FIG = os.path.join(c.REPORT, "figures"); os.makedirs(FIG, exist_ok=True)
 plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5, "legend.fontsize": 6.5, "figure.dpi": 200,
                      "axes.spines.top": False, "axes.spines.right": False, "font.family": "DejaVu Sans"})
-COL = {"logreg": "#7f7f7f", "mlp": "#1f77b4", "xgb": "#d62728", "gru": "#2ca02c", "ssl": "#9467bd"}
+COL = {"logreg": "#7f7f7f", "mlp": "#1f77b4", "xgb": "#d62728", "gru": "#2ca02c", "ssl": "#9467bd", "trf": "#ff7f0e"}
 W = 3.4
 
 # Fig: fraud rate over time + split boundaries
@@ -38,9 +38,9 @@ json.dump(dict(frac_no_history=float((n_prev == 0).mean()), frac_ge5=float((n_pr
 
 # Fig: PR curves + ROC on test
 # tuned models of Table I, seed 0
-tuned = {k: np.load(f"{O}/tune_{k}_scores.npz") for k in ("logreg", "xgb", "mlp", "gru")}
+tuned = {k: np.load(f"{O}/tune_{k}_scores.npz") for k in ("logreg", "xgb", "mlp", "gru", "trf")}
 yt = tuned["xgb"]["y_te"]
-curves = [("logreg", "Logistic reg."), ("xgb", "XGBoost"), ("mlp", "MLP"), ("gru", "MLP + GRU")]
+curves = [("logreg", "Logistic reg."), ("xgb", "XGBoost"), ("mlp", "MLP"), ("gru", "MLP + GRU"), ("trf", "MLP + Transformer")]
 fig, axs = plt.subplots(1, 2, figsize=(W * 2 + 0.1, 2.1))
 for key, lab in curves:
     col, st = COL[key], tuned[key]["te"]
